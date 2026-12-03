@@ -353,6 +353,36 @@
         .pipeline-tab.active .pt-num { background:rgba(255,255,255,0.18); color:#fff; }
         .pipeline-tab.active .pt-count { color:rgba(255,255,255,0.65); }
         .pipeline-tab:hover:not(.active) { background:var(--bg); }
+        /* ===== LEADS VIEWS ===== */
+        .leads-view-tabs { display:flex; gap:6px; margin-bottom:20px; }
+        .leads-view-tab { padding:8px 18px; border-radius:20px; border:1.5px solid var(--line); background:#fff; font-family:'Outfit',sans-serif; font-size:12px; font-weight:700; cursor:pointer; color:var(--text-light); transition:background 0.15s,color 0.15s; }
+        .leads-view-tab.active { background:var(--navy); color:#fff; border-color:var(--navy); }
+        .leads-view-tab:hover:not(.active) { background:var(--bg); }
+        .leads-pipeline { display:flex; gap:14px; overflow-x:auto; padding-bottom:16px; }
+        .pipeline-col { min-width:200px; flex:0 0 200px; background:#fff; border:1.5px solid var(--line); border-radius:14px; display:flex; flex-direction:column; }
+        .pipeline-col-header { padding:12px 14px 10px; border-bottom:1px solid var(--line); }
+        .pipeline-col-title { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; color:var(--text-dark); }
+        .pipeline-col-count { font-size:11px; color:var(--muted); font-weight:600; }
+        .pipeline-cards { padding:10px; display:flex; flex-direction:column; gap:8px; min-height:60px; }
+        .pipeline-card { background:var(--bg); border:1.5px solid var(--line); border-radius:10px; padding:10px 11px; cursor:pointer; }
+        .pipeline-card:hover { border-color:var(--blue); }
+        .pipeline-card-name { font-size:13px; font-weight:700; color:var(--text-dark); margin-bottom:4px; }
+        .pipeline-card-meta { font-size:11px; color:var(--text-light); display:flex; flex-direction:column; gap:2px; }
+        .pipeline-card-badges { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:4px; }
+        .fu-cadence { display:flex; gap:12px; overflow-x:auto; padding-bottom:16px; }
+        .fu-col { min-width:170px; flex:0 0 170px; background:#fff; border:1.5px solid var(--line); border-radius:14px; display:flex; flex-direction:column; }
+        .fu-col-header { padding:10px 12px 8px; border-bottom:1px solid var(--line); }
+        .fu-col-day { font-size:12px; font-weight:800; color:var(--text-dark); }
+        .fu-col-count { font-size:11px; color:var(--muted); }
+        .fu-cards { padding:8px; display:flex; flex-direction:column; gap:7px; min-height:50px; }
+        .fu-card { border-radius:10px; padding:9px 10px; border:1.5px solid var(--line); background:var(--bg); }
+        .fu-card.overdue { background:#fef2f2; border-color:#fca5a5; }
+        .fu-card.today { background:#fffbeb; border-color:#fcd34d; }
+        .fu-card-name { font-size:12px; font-weight:700; color:var(--text-dark); margin-bottom:3px; }
+        .fu-card-meta { font-size:10.5px; color:var(--text-light); margin-bottom:6px; }
+        .fu-card-actions { display:flex; gap:5px; flex-wrap:wrap; }
+        .fu-card-btn { font-size:10px; font-weight:700; padding:3px 8px; border-radius:6px; border:1.5px solid var(--line); background:#fff; cursor:pointer; font-family:'Outfit',sans-serif; }
+        .fu-card-btn:hover { background:var(--navy); color:#fff; border-color:var(--navy); }
         /* ===== TO-DO MODULE ===== */
         .todo-person-tabs { display:flex; gap:0; margin-bottom:22px; border-radius:14px; border:1.5px solid var(--line); background:#fff; overflow:hidden; }
         .todo-person-tab { flex:1; padding:12px 8px; border:none; background:none; cursor:pointer; font-family:'Outfit',sans-serif; font-size:13px; font-weight:800; color:var(--text-light); display:flex; align-items:center; justify-content:center; gap:6px; border-right:1px solid var(--line); transition:background 0.15s, color 0.15s; }
@@ -531,8 +561,7 @@
         <nav class="side-nav">
             <div class="side-label">Overview</div>
             <button class="nav-tab active" id="tab-dashboard" onclick="showSection('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</button>
-            <button class="nav-tab" id="tab-leads" onclick="showSection('leads')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Leads</button>
-            <button class="nav-tab" id="tab-followup" onclick="showSection('followup')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>Follow Up</button>
+            <button class="nav-tab" id="tab-leads" onclick="showSection('leads')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Leads<span class="nav-tab-badge" id="leadsFuBadge" style="display:none">0</span></button>
             <button class="nav-tab" id="tab-analysis" onclick="showSection('analysis')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>Analysis</button>
             <button class="nav-tab" id="tab-platforms" onclick="showSection('platforms')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v10h16V9"/><path d="M9 19v-6h6v6"/></svg>Platforms</button>
             <button class="nav-tab" id="tab-commissions" onclick="showSection('commissions')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Commissions</button>
@@ -592,6 +621,12 @@
                 <input type="text" class="search-input" id="leadsSearch" placeholder="Search by name…" oninput="renderLeadsTable()">
             </div>
         </div>
+        <div class="leads-view-tabs" id="leadsViewTabs">
+            <button class="leads-view-tab active" id="lvt-tabela" onclick="switchLeadsView('tabela')">Tabela</button>
+            <button class="leads-view-tab" id="lvt-pipeline" onclick="switchLeadsView('pipeline')">Pipeline</button>
+            <button class="leads-view-tab" id="lvt-followup" onclick="switchLeadsView('followup')">Follow-up</button>
+        </div>
+        <div id="leadsViewTabela">
         <div class="filter-bar">
             <button class="filter-btn" id="ldf-all" onclick="setLeadsFilter('date','all')">All Time</button>
             <button class="filter-btn" id="ldf-week" onclick="setLeadsFilter('date','week')">This Week</button>
@@ -634,6 +669,9 @@
             </select>
         </div>
         <div id="leadsTableContainer"></div>
+        </div><!-- end leadsViewTabela -->
+        <div id="leadsViewPipeline" style="display:none"></div>
+        <div id="leadsViewFollowup" style="display:none"></div>
     </div>
 
     <!-- ===== ANALYSIS ===== -->
@@ -1750,6 +1788,7 @@ const followUpBadge = { yes:'badge-warn', maybe:'badge-blue', no:'badge-grey', '
 const notBookedReasonLabel = { price_high:'Price Too High', other_company:'Another Company', no_response:'No Response', not_interested:'Not Interested', scheduling:'Scheduling Issue', cancelled:'Service Canceled', other:'Other', '':'—' };
 
 let leadsQuickFilter = '';
+let leadsViewMode = 'tabela';
 
 // Chart instances
 const charts = {};
@@ -1906,7 +1945,15 @@ function loadReviewBonuses() {
 function saveLeads() {
     if (!currentUser) return;
     setSyncStatus('syncing');
-    uref('leads').set(leads.length ? leads : null, e => setSyncStatus(e ? 'error' : 'synced'));
+    if (!leads.length) { uref('leads').set(null, e => setSyncStatus(e ? 'error' : 'synced')); return; }
+    const updates = {};
+    leads.forEach(l => { updates[l.id] = l; });
+    uref('leads').update(updates, e => setSyncStatus(e ? 'error' : 'synced'));
+}
+function saveLead(l) {
+    if (!currentUser) return;
+    setSyncStatus('syncing');
+    uref('leads/'+l.id).set(l, e => setSyncStatus(e ? 'error' : 'synced'));
 }
 function saveAdSpend() {
     if (!currentUser) return;
@@ -1937,7 +1984,8 @@ function showSection(sec) {
     currentSection = sec;
     const sections = ['dashboard','leads','followup','analysis','platforms','commissions','reviews','commercial','clients','goals','hiring','todo','settings','entry'];
     sections.forEach(s => {
-        document.getElementById('sec-'+s).style.display = s===sec ? 'block' : 'none';
+        const el = document.getElementById('sec-'+s);
+        if (el) el.style.display = s===sec ? 'block' : 'none';
         const tab = document.getElementById('tab-'+s);
         if (tab) tab.classList.toggle('active', s===sec);
         // side-cta for entry
@@ -1945,8 +1993,7 @@ function showSection(sec) {
         if (cta) cta.classList.toggle('active', s===sec);
     });
     if (sec==='dashboard')   renderDashboard();
-    if (sec==='leads')       renderLeadsTable();
-    if (sec==='followup')    renderFollowUp();
+    if (sec==='leads')       switchLeadsView(leadsViewMode);
     if (sec==='analysis')    renderAnalysis();
     if (sec==='platforms')   renderPlatforms();
     if (sec==='commissions') renderCommissions();
@@ -1960,9 +2007,9 @@ function showSection(sec) {
 }
 
 function renderAll() {
+    updateLeadsFuBadge();
     if      (currentSection==='dashboard')   renderDashboard();
-    else if (currentSection==='leads')       renderLeadsTable();
-    else if (currentSection==='followup')    renderFollowUp();
+    else if (currentSection==='leads')       switchLeadsView(leadsViewMode);
     else if (currentSection==='analysis')    renderAnalysis();
     else if (currentSection==='platforms')   renderPlatforms();
     else if (currentSection==='commissions') renderCommissions();
@@ -2166,6 +2213,192 @@ function renderFollowUp() {
     container.querySelectorAll('.notes-link').forEach(el => {
         el.addEventListener('click', () => openNotesModal(el.dataset.name, el.dataset.notes));
     });
+}
+
+// ===== LEADS VIEWS =====
+function switchLeadsView(mode) {
+    leadsViewMode = mode;
+    ['tabela','pipeline','followup'].forEach(m => {
+        const btn = document.getElementById('lvt-'+m);
+        const key = m.charAt(0).toUpperCase()+m.slice(1);
+        const div = document.getElementById('leadsView'+key);
+        if (btn) btn.classList.toggle('active', m===mode);
+        if (div) div.style.display = m===mode ? 'block' : 'none';
+    });
+    if (mode==='tabela')   renderLeadsTable();
+    if (mode==='pipeline') renderLeadsPipeline();
+    if (mode==='followup') renderLeadsCadence();
+}
+
+const pipelineStages = [
+    { key:'new',          label:'Novo' },
+    { key:'no_reply',     label:'Sem resposta' },
+    { key:'replied',      label:'Respondeu' },
+    { key:'quoted',       label:'Orçamento enviado' },
+    { key:'booked_stage', label:'Agendado' },
+    { key:'lost',         label:'Perdido' }
+];
+
+function getLeadStage(l) {
+    if (l.stage) return l.stage;
+    if (l.status === 'booked' || l.status === 'cancelled') return 'booked_stage';
+    if (l.status === 'replied') return 'replied';
+    if (l.status === 'no_response') return 'no_reply';
+    return 'new';
+}
+
+function renderLeadsPipeline() {
+    const container = document.getElementById('leadsViewPipeline');
+    if (!container) return;
+    const timeSince = (dateStr) => {
+        if (!dateStr) return '';
+        const diff = Math.floor((Date.now() - new Date(dateStr+'T00:00:00').getTime()) / 86400000);
+        if (diff === 0) return 'Today';
+        if (diff === 1) return '1d ago';
+        return diff + 'd ago';
+    };
+    const groups = {};
+    pipelineStages.forEach(s => { groups[s.key] = []; });
+    leads.forEach(l => {
+        const s = getLeadStage(l);
+        if (groups[s]) groups[s].push(l);
+        else groups['new'].push(l);
+    });
+    let html = '<div style="margin-bottom:14px"><button class="btn btn-primary" style="font-size:12px;padding:8px 16px" onclick="showSection(\'entry\')">+ Novo lead</button></div>';
+    html += '<div class="leads-pipeline">';
+    pipelineStages.forEach(stage => {
+        const cards = groups[stage.key] || [];
+        html += '<div class="pipeline-col">';
+        html += '<div class="pipeline-col-header"><div class="pipeline-col-title">'+esc(stage.label)+'</div><div class="pipeline-col-count">'+cards.length+' lead'+(cards.length!==1?'s':'')+'</div></div>';
+        html += '<div class="pipeline-cards">';
+        cards.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach(l => {
+            html += '<div class="pipeline-card" onclick="showLeadDetail('+l.id+')">';
+            html += '<div class="pipeline-card-badges">'+platBadge(l.platform)+'</div>';
+            html += '<div class="pipeline-card-name">'+esc(l.name||'—')+'</div>';
+            html += '<div class="pipeline-card-meta">';
+            if (l.city) html += '<span>📍 '+esc(l.city)+'</span>';
+            if (l.cleaningType) html += '<span>🧹 '+(cleanLabel[l.cleaningType]||l.cleaningType)+'</span>';
+            if (l.phone) html += '<span>📞 '+esc(l.phone)+'</span>';
+            html += '<span style="color:var(--muted)">'+timeSince(l.createdAt||l.date)+'</span>';
+            html += '</div>';
+            html += '<div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">';
+            pipelineStages.forEach(s2 => {
+                if (s2.key === stage.key) return;
+                html += '<button class="fu-card-btn" onclick="event.stopPropagation();moveLeadStage('+l.id+',\''+s2.key+'\')" title="'+esc(s2.label)+'">→ '+esc(s2.label)+'</button>';
+            });
+            html += '</div></div>';
+        });
+        html += '</div></div>';
+    });
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+function moveLeadStage(id, newStage) {
+    const l = leads.find(x => x.id === id);
+    if (!l) return;
+    if (newStage === 'lost') {
+        const reason = prompt('Motivo não agendado (opcional):');
+        if (reason !== null) l.notBookedReason = reason || l.notBookedReason;
+    }
+    l.stage = newStage;
+    if (newStage === 'booked_stage') l.status = 'booked';
+    saveLead(l);
+    renderLeadsPipeline();
+}
+
+const fuSteps = [0, 1, 3, 5, 7, 10, 14, 30];
+const fuStepLabel = ['Dia 0', 'Dia 1', 'Dia 3', 'Dia 5', 'Dia 7', 'Dia 10', 'Dia 14', 'Reaquecer 30d'];
+
+function getLeadFuStep(l) {
+    if (l.followUpStep !== undefined && l.followUpStep !== null) return parseInt(l.followUpStep) || 0;
+    if (!l.followUp || (l.followUp !== 'yes' && l.followUp !== 'maybe')) return -1;
+    const dateRef = l.followUpDate || l.date;
+    if (!dateRef) return 0;
+    const diffDays = Math.floor((Date.now() - new Date(dateRef+'T00:00:00').getTime()) / 86400000);
+    for (let i = fuSteps.length - 1; i >= 0; i--) {
+        if (diffDays >= fuSteps[i]) return i;
+    }
+    return 0;
+}
+
+function renderLeadsCadence() {
+    const container = document.getElementById('leadsViewFollowup');
+    if (!container) return;
+    const todayStr2 = new Date().toISOString().slice(0, 10);
+    const pool = leads.filter(l => l.followUp === 'yes' || l.followUp === 'maybe' || (l.followUpStep !== undefined && l.followUpStep !== null));
+    const groups = {};
+    fuSteps.forEach((_, i) => { groups[i] = []; });
+    pool.forEach(l => {
+        const step = getLeadFuStep(l);
+        if (step >= 0 && step < fuSteps.length) groups[step].push(l);
+    });
+    let html = '<div class="fu-cadence">';
+    fuSteps.forEach((days, stepIdx) => {
+        const cards = groups[stepIdx] || [];
+        html += '<div class="fu-col">';
+        html += '<div class="fu-col-header"><div class="fu-col-day">'+fuStepLabel[stepIdx]+'</div><div class="fu-col-count">'+cards.length+'</div></div>';
+        html += '<div class="fu-cards">';
+        cards.forEach(l => {
+            const ncd = l.nextContactDate || l.followUpDate || '';
+            const isOverdue = ncd && ncd < todayStr2;
+            const isToday = ncd === todayStr2;
+            const cls = isOverdue ? 'fu-card overdue' : (isToday ? 'fu-card today' : 'fu-card');
+            html += '<div class="'+cls+'">';
+            html += '<div class="fu-card-name">'+esc(l.name||'—')+'</div>';
+            html += '<div class="fu-card-meta">'+platBadge(l.platform)+(ncd?'<br><span style="font-size:10px">📅 '+ncd+'</span>':'')+'</div>';
+            html += '<div class="fu-card-actions">';
+            if (stepIdx < fuSteps.length - 1) {
+                html += '<button class="fu-card-btn" onclick="advanceFuStep('+l.id+')">Feito ✓</button>';
+            }
+            html += '<button class="fu-card-btn" onclick="fuLeadReplied('+l.id+')">Respondeu</button>';
+            html += '<button class="fu-card-btn" onclick="showLeadDetail('+l.id+')">👁</button>';
+            html += '</div></div>';
+        });
+        html += '</div></div>';
+    });
+    html += '</div>';
+    container.innerHTML = html;
+    updateLeadsFuBadge();
+}
+
+function advanceFuStep(id) {
+    const l = leads.find(x => x.id === id);
+    if (!l) return;
+    const curStep = getLeadFuStep(l);
+    const nextStep = curStep + 1;
+    if (nextStep >= fuSteps.length) return;
+    l.followUpStep = nextStep;
+    const nextDays = fuSteps[nextStep];
+    const next = new Date(); next.setDate(next.getDate() + nextDays);
+    l.nextContactDate = next.toISOString().slice(0, 10);
+    if (!l.followUpHistory) l.followUpHistory = [];
+    l.followUpHistory.push({ step: curStep, doneAt: new Date().toISOString().slice(0, 10) });
+    saveLead(l);
+    renderLeadsCadence();
+}
+
+function fuLeadReplied(id) {
+    const l = leads.find(x => x.id === id);
+    if (!l) return;
+    l.stage = 'replied';
+    l.status = 'replied';
+    saveLead(l);
+    renderLeadsCadence();
+}
+
+function updateLeadsFuBadge() {
+    const todayStr2 = new Date().toISOString().slice(0, 10);
+    const pool = leads.filter(l => l.followUp === 'yes' || l.followUp === 'maybe' || (l.followUpStep !== undefined && l.followUpStep !== null));
+    const count = pool.filter(l => {
+        const ncd = l.nextContactDate || l.followUpDate || '';
+        return ncd && ncd <= todayStr2;
+    }).length;
+    const badge = document.getElementById('leadsFuBadge');
+    if (badge) {
+        badge.textContent = count;
+        badge.style.display = count > 0 ? 'inline' : 'none';
+    }
 }
 
 // ===== LEADS TABLE =====
