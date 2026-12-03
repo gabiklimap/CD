@@ -2311,7 +2311,8 @@ function renderLeadsPipeline() {
             html += '</select>';
             html += '</div>';
             html += '<div class="pipeline-card-actions">';
-            html += '<button class="pipeline-action-btn" onclick="event.stopPropagation();showLeadDetail('+l.id+')" title="View / Edit">✏️ Edit</button>';
+            html += '<button class="pipeline-action-btn" onclick="event.stopPropagation();showLeadDetail('+l.id+')" title="View / Edit">Edit</button>';
+            html += '<button class="pipeline-action-btn fu" onclick="event.stopPropagation();switchLeadsView(\'followup\')" title="Follow Up">Follow Up</button>';
             html += '</div>';
             html += '</div>';
         });
@@ -2377,7 +2378,7 @@ function fuDrop(e, stepIdx) {
     document.querySelectorAll('.fu-card').forEach(function(c){c.classList.remove('dragging');});
     var id = _dragLeadId !== null ? _dragLeadId : parseInt(e.dataTransfer.getData('text/plain'));
     if (!id) { _dragLeadId=null; return; }
-    var l = leads.find(function(x){return x.id===id;});
+    var l = leads.find(function(x){return x.id==id;});
     if (!l) { _dragLeadId=null; return; }
     l.followUpStep = stepIdx;
     var next = new Date(); next.setDate(next.getDate() + fuSteps[stepIdx]);
@@ -2390,7 +2391,7 @@ function fuDrop(e, stepIdx) {
 }
 
 function moveLeadStage(id, newStage) {
-    const l = leads.find(x => x.id === id);
+    const l = leads.find(x => x.id == id);
     if (!l) return;
     if (newStage === 'lost') {
         const reason = prompt('Reason not booked (optional):');
@@ -2458,7 +2459,7 @@ function renderLeadsCadence() {
 }
 
 function advanceFuStep(id) {
-    const l = leads.find(x => x.id === id);
+    const l = leads.find(x => x.id == id);
     if (!l) return;
     const curStep = getLeadFuStep(l);
     const nextStep = curStep + 1;
@@ -2474,7 +2475,7 @@ function advanceFuStep(id) {
 }
 
 function fuLeadReplied(id) {
-    const l = leads.find(x => x.id === id);
+    const l = leads.find(x => x.id == id);
     if (!l) return;
     l.stage = 'replied';
     l.status = 'replied';
