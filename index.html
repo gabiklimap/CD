@@ -388,7 +388,9 @@
         .fu-col-day { font-size:12px; font-weight:800; color:var(--text-dark); }
         .fu-col-count { font-size:11px; color:var(--muted); }
         .fu-cards { padding:8px; display:flex; flex-direction:column; gap:7px; min-height:50px; }
-        .fu-card { border-radius:10px; padding:9px 10px; border:1.5px solid var(--line); background:var(--bg); }
+        .fu-col.drag-over { border-color:var(--blue); background:#eff6ff; }
+        .fu-card { border-radius:10px; padding:9px 10px; border:1.5px solid var(--line); background:var(--bg); cursor:grab; }
+        .fu-card.dragging { opacity:0.4; cursor:grabbing; }
         .fu-card.overdue { background:#fef2f2; border-color:#fca5a5; }
         .fu-card.today { background:#fffbeb; border-color:#fcd34d; }
         .fu-card-name { font-size:12px; font-weight:700; color:var(--text-dark); margin-bottom:3px; }
@@ -2310,7 +2312,6 @@ function renderLeadsPipeline() {
             html += '</div>';
             html += '<div class="pipeline-card-actions">';
             html += '<button class="pipeline-action-btn" onclick="event.stopPropagation();showLeadDetail('+l.id+')" title="View / Edit">✏️ Edit</button>';
-            html += '<button class="pipeline-action-btn fu" onclick="event.stopPropagation();goToLeadFollowUp('+l.id+')" title="Follow Up">🔔 Follow Up</button>';
             html += '</div>';
             html += '</div>';
         });
@@ -2321,43 +2322,71 @@ function renderLeadsPipeline() {
 }
 
 let _dragLeadId = null;
+let _dragType = '';
 
 function pipelineDragStart(e, id) {
     _dragLeadId = id;
+    _dragType = 'pipeline';
     e.dataTransfer.effectAllowed = 'move';
-    e.currentTarget.classList.add('dragging');
+    e.dataTransfer.setData('text/plain', String(id));
+    setTimeout(function() { var el=document.getElementById('pcard-'+id); if(el) el.classList.add('dragging'); }, 0);
 }
 function pipelineDragEnd(e) {
-    e.currentTarget.classList.remove('dragging');
-    document.querySelectorAll('.pipeline-col').forEach(c => c.classList.remove('drag-over'));
+    document.querySelectorAll('.pipeline-card').forEach(function(c){c.classList.remove('dragging');});
+    document.querySelectorAll('.pipeline-col,.fu-col').forEach(function(c){c.classList.remove('drag-over');});
 }
 function pipelineDragOver(e, stageKey) {
     e.preventDefault();
+    e.stopPropagation();
     e.dataTransfer.dropEffect = 'move';
-    document.querySelectorAll('.pipeline-col').forEach(c => c.classList.remove('drag-over'));
-    document.getElementById('pcol-'+stageKey) && document.getElementById('pcol-'+stageKey).classList.add('drag-over');
+    document.querySelectorAll('.pipeline-col').forEach(function(c){c.classList.remove('drag-over');});
+    var col=document.getElementById('pcol-'+stageKey); if(col) col.classList.add('drag-over');
 }
 function pipelineDragLeave(e) {
-    e.currentTarget.classList.remove('drag-over');
+    if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('drag-over');
 }
 function pipelineDrop(e, stageKey) {
     e.preventDefault();
-    document.querySelectorAll('.pipeline-col').forEach(c => c.classList.remove('drag-over'));
-    if (_dragLeadId !== null) {
-        moveLeadStage(_dragLeadId, stageKey);
-        _dragLeadId = null;
-    }
+    e.stopPropagation();
+    document.querySelectorAll('.pipeline-col').forEach(function(c){c.classList.remove('drag-over');});
+    var id = _dragLeadId !== null ? _dragLeadId : parseInt(e.dataTransfer.getData('text/plain'));
+    if (id) moveLeadStage(id, stageKey);
+    _dragLeadId = null;
 }
-
-function goToLeadFollowUp(id) {
-    const l = leads.find(x => x.id === id);
-    if (!l) return;
-    if (!l.followUp || (l.followUp !== 'yes' && l.followUp !== 'maybe')) {
-        l.followUp = 'yes';
-        if (l.followUpStep === undefined || l.followUpStep === null) l.followUpStep = 0;
-        saveOneLead(l);
-    }
-    switchLeadsView('followup');
+// Follow-up cadence drag
+function fuDragStart(e, id) {
+    _dragLeadId = id;
+    _dragType = 'followup';
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(id));
+    setTimeout(function() { var el=document.getElementById('fucard-'+id); if(el) el.classList.add('dragging'); }, 0);
+}
+function fuDragOver(e, stepIdx) {
+    e.preventDefault();
+    e.stopPropagation();
+    document.querySelectorAll('.fu-col').forEach(function(c){c.classList.remove('drag-over');});
+    var col=document.getElementById('fucol-'+stepIdx); if(col) col.classList.add('drag-over');
+}
+function fuDragLeave(e) {
+    if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('drag-over');
+}
+function fuDrop(e, stepIdx) {
+    e.preventDefault();
+    e.stopPropagation();
+    document.querySelectorAll('.fu-col').forEach(function(c){c.classList.remove('drag-over');});
+    document.querySelectorAll('.fu-card').forEach(function(c){c.classList.remove('dragging');});
+    var id = _dragLeadId !== null ? _dragLeadId : parseInt(e.dataTransfer.getData('text/plain'));
+    if (!id) { _dragLeadId=null; return; }
+    var l = leads.find(function(x){return x.id===id;});
+    if (!l) { _dragLeadId=null; return; }
+    l.followUpStep = stepIdx;
+    var next = new Date(); next.setDate(next.getDate() + fuSteps[stepIdx]);
+    l.nextContactDate = next.toISOString().slice(0, 10);
+    if (!l.followUpHistory) l.followUpHistory = [];
+    l.followUpHistory.push({ movedToStep: stepIdx, at: new Date().toISOString().slice(0,10) });
+    saveLeads();
+    renderLeadsCadence();
+    _dragLeadId = null;
 }
 
 function moveLeadStage(id, newStage) {
@@ -2369,7 +2398,7 @@ function moveLeadStage(id, newStage) {
     }
     l.stage = newStage;
     if (newStage === 'booked_stage') l.status = 'booked';
-    saveOneLead(l);
+    saveLeads();
     renderLeadsPipeline();
 }
 
@@ -2402,7 +2431,7 @@ function renderLeadsCadence() {
     let html = '<div class="fu-cadence">';
     fuSteps.forEach((days, stepIdx) => {
         const cards = groups[stepIdx] || [];
-        html += '<div class="fu-col">';
+        html += '<div class="fu-col" id="fucol-'+stepIdx+'" ondragover="fuDragOver(event,'+stepIdx+')" ondragleave="fuDragLeave(event)" ondrop="fuDrop(event,'+stepIdx+')">';
         html += '<div class="fu-col-header"><div class="fu-col-day">'+fuStepLabel[stepIdx]+'</div><div class="fu-col-count">'+cards.length+'</div></div>';
         html += '<div class="fu-cards">';
         cards.forEach(l => {
@@ -2410,7 +2439,7 @@ function renderLeadsCadence() {
             const isOverdue = ncd && ncd < todayStr2;
             const isToday = ncd === todayStr2;
             const cls = isOverdue ? 'fu-card overdue' : (isToday ? 'fu-card today' : 'fu-card');
-            html += '<div class="'+cls+'">';
+            html += '<div class="'+cls+'" id="fucard-'+l.id+'" draggable="true" ondragstart="fuDragStart(event,'+l.id+')" ondragend="pipelineDragEnd(event)">';
             html += '<div class="fu-card-name">'+esc(l.name||'—')+'</div>';
             html += '<div class="fu-card-meta">'+platBadge(l.platform)+(ncd?'<br><span style="font-size:10px">📅 '+ncd+'</span>':'')+'</div>';
             html += '<div class="fu-card-actions">';
@@ -2440,7 +2469,7 @@ function advanceFuStep(id) {
     l.nextContactDate = next.toISOString().slice(0, 10);
     if (!l.followUpHistory) l.followUpHistory = [];
     l.followUpHistory.push({ step: curStep, doneAt: new Date().toISOString().slice(0, 10) });
-    saveOneLead(l);
+    saveLeads();
     renderLeadsCadence();
 }
 
@@ -2449,7 +2478,7 @@ function fuLeadReplied(id) {
     if (!l) return;
     l.stage = 'replied';
     l.status = 'replied';
-    saveOneLead(l);
+    saveLeads();
     renderLeadsCadence();
 }
 
