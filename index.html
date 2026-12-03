@@ -2231,12 +2231,12 @@ function switchLeadsView(mode) {
 }
 
 const pipelineStages = [
-    { key:'new',          label:'Novo' },
-    { key:'no_reply',     label:'Sem resposta' },
-    { key:'replied',      label:'Respondeu' },
-    { key:'quoted',       label:'Orçamento enviado' },
-    { key:'booked_stage', label:'Agendado' },
-    { key:'lost',         label:'Perdido' }
+    { key:'new',          label:'New' },
+    { key:'no_reply',     label:'No Response' },
+    { key:'replied',      label:'Replied' },
+    { key:'quoted',       label:'Quote Sent' },
+    { key:'booked_stage', label:'Booked' },
+    { key:'lost',         label:'Lost' }
 ];
 
 function getLeadStage(l) {
@@ -2264,7 +2264,7 @@ function renderLeadsPipeline() {
         if (groups[s]) groups[s].push(l);
         else groups['new'].push(l);
     });
-    let html = '<div style="margin-bottom:14px"><button class="btn btn-primary" style="font-size:12px;padding:8px 16px" onclick="showSection(\'entry\')">+ Novo lead</button></div>';
+    let html = '<div style="margin-bottom:14px"><button class="btn btn-primary" style="font-size:12px;padding:8px 16px" onclick="showSection(\'entry\')">+ New Lead</button></div>';
     html += '<div class="leads-pipeline">';
     pipelineStages.forEach(stage => {
         const cards = groups[stage.key] || [];
@@ -2298,7 +2298,7 @@ function moveLeadStage(id, newStage) {
     const l = leads.find(x => x.id === id);
     if (!l) return;
     if (newStage === 'lost') {
-        const reason = prompt('Motivo não agendado (opcional):');
+        const reason = prompt('Reason not booked (optional):');
         if (reason !== null) l.notBookedReason = reason || l.notBookedReason;
     }
     l.stage = newStage;
@@ -2308,7 +2308,7 @@ function moveLeadStage(id, newStage) {
 }
 
 const fuSteps = [0, 1, 3, 5, 7, 10, 14, 30];
-const fuStepLabel = ['Dia 0', 'Dia 1', 'Dia 3', 'Dia 5', 'Dia 7', 'Dia 10', 'Dia 14', 'Reaquecer 30d'];
+const fuStepLabel = ['Day 0', 'Day 1', 'Day 3', 'Day 5', 'Day 7', 'Day 10', 'Day 14', 'Re-engage 30d'];
 
 function getLeadFuStep(l) {
     if (l.followUpStep !== undefined && l.followUpStep !== null) return parseInt(l.followUpStep) || 0;
@@ -2349,9 +2349,9 @@ function renderLeadsCadence() {
             html += '<div class="fu-card-meta">'+platBadge(l.platform)+(ncd?'<br><span style="font-size:10px">📅 '+ncd+'</span>':'')+'</div>';
             html += '<div class="fu-card-actions">';
             if (stepIdx < fuSteps.length - 1) {
-                html += '<button class="fu-card-btn" onclick="advanceFuStep('+l.id+')">Feito ✓</button>';
+                html += '<button class="fu-card-btn" onclick="advanceFuStep('+l.id+')">Done ✓</button>';
             }
-            html += '<button class="fu-card-btn" onclick="fuLeadReplied('+l.id+')">Respondeu</button>';
+            html += '<button class="fu-card-btn" onclick="fuLeadReplied('+l.id+')">Replied</button>';
             html += '<button class="fu-card-btn" onclick="showLeadDetail('+l.id+')">👁</button>';
             html += '</div></div>';
         });
