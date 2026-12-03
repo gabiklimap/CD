@@ -1960,10 +1960,7 @@ function loadReviewBonuses() {
 function saveLeads() {
     if (!currentUser) return;
     setSyncStatus('syncing');
-    if (!leads.length) { uref('leads').set(null, e => setSyncStatus(e ? 'error' : 'synced')); return; }
-    const updates = {};
-    leads.forEach(l => { updates[l.id] = l; });
-    uref('leads').update(updates, e => setSyncStatus(e ? 'error' : 'synced'));
+    uref('leads').set(leads.length ? leads : null, e => setSyncStatus(e ? 'error' : 'synced'));
 }
 function saveOneLead(l) {
     if (!currentUser) return;
