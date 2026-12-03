@@ -2242,6 +2242,21 @@ function switchLeadsView(mode) {
     if (mode==='followup') renderLeadsCadence();
 }
 
+function addLeadToFollowUp(id) {
+    const l = leads.find(x => x.id == id);
+    if (!l) return;
+    if (!l.followUp || (l.followUp !== 'yes' && l.followUp !== 'maybe')) {
+        l.followUp = 'yes';
+    }
+    if (l.followUpStep === undefined || l.followUpStep === null) {
+        l.followUpStep = 0;
+        const next = new Date();
+        l.nextContactDate = next.toISOString().slice(0, 10);
+    }
+    saveLeads();
+    switchLeadsView('followup');
+}
+
 const pipelineStages = [
     { key:'new',          label:'New' },
     { key:'no_reply',     label:'No Response' },
@@ -2269,14 +2284,20 @@ function renderLeadsPipeline() {
         if (diff === 1) return '1d ago';
         return diff + 'd ago';
     };
+    const pipelineSearch = (document.getElementById('pipelineSearch')?.value || '').toLowerCase();
     const groups = {};
     pipelineStages.forEach(s => { groups[s.key] = []; });
     leads.forEach(l => {
+        if (pipelineSearch && !(l.name||'').toLowerCase().includes(pipelineSearch)) return;
         const s = getLeadStage(l);
         if (groups[s]) groups[s].push(l);
         else groups['new'].push(l);
     });
-    let html = '<div style="margin-bottom:14px"><button class="btn btn-primary" style="font-size:12px;padding:8px 16px" onclick="showSection(\'entry\')">+ New Lead</button></div>';
+    let html = '<div style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+        '<button class="btn btn-primary" style="font-size:12px;padding:8px 16px" onclick="showSection(\'entry\')">+ New Lead</button>' +
+        '<div class="search-wrap" style="max-width:240px"><span class="search-icon">🔍</span>' +
+        '<input type="text" class="search-input" id="pipelineSearch" placeholder="Search by name…" oninput="renderLeadsPipeline()">' +
+        '</div></div>';
     html += '<div class="leads-pipeline" id="pipelineBoard">';
     pipelineStages.forEach(stage => {
         const cards = groups[stage.key] || [];
@@ -2309,7 +2330,7 @@ function renderLeadsPipeline() {
             html += '</div>';
             html += '<div class="pipeline-card-actions">';
             html += '<button class="pipeline-action-btn" onclick="event.stopPropagation();showLeadDetail('+l.id+')" title="View / Edit">Edit</button>';
-            html += '<button class="pipeline-action-btn fu" onclick="event.stopPropagation();switchLeadsView(\'followup\')" title="Follow Up">Follow Up</button>';
+            html += '<button class="pipeline-action-btn fu" onclick="event.stopPropagation();addLeadToFollowUp('+l.id+')" title="Follow Up">Follow Up</button>';
             html += '</div>';
             html += '</div>';
         });
