@@ -2338,6 +2338,9 @@ function renderLeadsPipeline() {
     });
     html += '</div>';
     container.innerHTML = html;
+    // Restore search value and focus after re-render
+    const searchEl = document.getElementById('pipelineSearch');
+    if (searchEl && pipelineSearch) { searchEl.value = pipelineSearch; searchEl.focus(); const len = pipelineSearch.length; searchEl.setSelectionRange(len,len); }
 }
 
 let _dragLeadId = null;
