@@ -1804,6 +1804,7 @@ const notBookedReasonLabel = { price_high:'Price Too High', other_company:'Anoth
 
 let leadsQuickFilter = '';
 let leadsViewMode = 'tabela';
+let pipelineSearchTerm = '';
 
 // Chart instances
 const charts = {};
@@ -1938,7 +1939,11 @@ function loadLeads() {
     setSyncStatus('syncing');
     const lr = uref('leads');
     lr.on('value', snap => {
-        leads = snap.val() ? Object.values(snap.val()) : [];
+        const raw = snap.val() ? Object.values(snap.val()) : [];
+        // Deduplicate by id (fixes mixed array+key format from past saves)
+        const seen = new Set();
+        leads = raw.filter(l => { if (!l || l.id === undefined || seen.has(String(l.id))) return false; seen.add(String(l.id)); return true; });
+        if (leads.length !== raw.length) saveLeads(); // auto-clean Firebase if duplicates found
         renderAll();
         setSyncStatus('synced');
     }, () => setSyncStatus('error'));
@@ -2284,7 +2289,7 @@ function renderLeadsPipeline() {
         if (diff === 1) return '1d ago';
         return diff + 'd ago';
     };
-    const pipelineSearch = (document.getElementById('pipelineSearch')?.value || '').toLowerCase();
+    const pipelineSearch = pipelineSearchTerm;
     const groups = {};
     pipelineStages.forEach(s => { groups[s.key] = []; });
     leads.forEach(l => {
@@ -2296,7 +2301,7 @@ function renderLeadsPipeline() {
     let html = '<div style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
         '<button class="btn btn-primary" style="font-size:12px;padding:8px 16px" onclick="showSection(\'entry\')">+ New Lead</button>' +
         '<div class="search-wrap" style="max-width:240px"><span class="search-icon">🔍</span>' +
-        '<input type="text" class="search-input" id="pipelineSearch" placeholder="Search by name…" oninput="renderLeadsPipeline()">' +
+        '<input type="text" class="search-input" id="pipelineSearch" placeholder="Search by name…" oninput="pipelineSearchTerm=this.value.toLowerCase();renderLeadsPipeline()">' +
         '</div></div>';
     html += '<div class="leads-pipeline" id="pipelineBoard">';
     pipelineStages.forEach(stage => {
@@ -2340,7 +2345,7 @@ function renderLeadsPipeline() {
     container.innerHTML = html;
     // Restore search value and focus after re-render
     const searchEl = document.getElementById('pipelineSearch');
-    if (searchEl && pipelineSearch) { searchEl.value = pipelineSearch; searchEl.focus(); const len = pipelineSearch.length; searchEl.setSelectionRange(len,len); }
+    if (searchEl) { searchEl.value = pipelineSearchTerm; if (document.activeElement === searchEl || pipelineSearchTerm) { searchEl.focus(); const len = pipelineSearchTerm.length; searchEl.setSelectionRange(len,len); } }
 }
 
 let _dragLeadId = null;
