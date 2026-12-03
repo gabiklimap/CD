@@ -358,16 +358,29 @@
         .leads-view-tab { padding:8px 18px; border-radius:20px; border:1.5px solid var(--line); background:#fff; font-family:'Outfit',sans-serif; font-size:12px; font-weight:700; cursor:pointer; color:var(--text-light); transition:background 0.15s,color 0.15s; }
         .leads-view-tab.active { background:var(--navy); color:#fff; border-color:var(--navy); }
         .leads-view-tab:hover:not(.active) { background:var(--bg); }
-        .leads-pipeline { display:flex; gap:14px; overflow-x:auto; padding-bottom:16px; }
-        .pipeline-col { min-width:200px; flex:0 0 200px; background:#fff; border:1.5px solid var(--line); border-radius:14px; display:flex; flex-direction:column; }
-        .pipeline-col-header { padding:12px 14px 10px; border-bottom:1px solid var(--line); }
-        .pipeline-col-title { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; color:var(--text-dark); }
-        .pipeline-col-count { font-size:11px; color:var(--muted); font-weight:600; }
-        .pipeline-cards { padding:10px; display:flex; flex-direction:column; gap:8px; min-height:60px; }
-        .pipeline-card { background:var(--bg); border:1.5px solid var(--line); border-radius:10px; padding:10px 11px; cursor:pointer; }
-        .pipeline-card:hover { border-color:var(--blue); }
-        .pipeline-card-name { font-size:13px; font-weight:700; color:var(--text-dark); margin-bottom:4px; }
-        .pipeline-card-meta { font-size:11px; color:var(--text-light); display:flex; flex-direction:column; gap:2px; }
+        .leads-pipeline { display:flex; gap:16px; overflow-x:auto; padding-bottom:20px; align-items:flex-start; }
+        .pipeline-col { min-width:260px; flex:0 0 260px; background:#f8fafc; border:1.5px solid var(--line); border-radius:16px; display:flex; flex-direction:column; max-height:calc(100vh - 220px); overflow:hidden; }
+        .pipeline-col.drag-over { border-color:var(--blue); background:#eff6ff; }
+        .pipeline-col-header { padding:14px 16px 12px; border-bottom:1px solid var(--line); background:#fff; border-radius:16px 16px 0 0; }
+        .pipeline-col-title { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; color:var(--text-dark); }
+        .pipeline-col-count { font-size:11px; color:var(--muted); font-weight:600; margin-top:2px; }
+        .pipeline-cards { padding:10px; display:flex; flex-direction:column; gap:10px; overflow-y:auto; flex:1; min-height:80px; }
+        .pipeline-card { background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:14px; cursor:grab; transition:box-shadow 0.15s, border-color 0.15s; user-select:none; }
+        .pipeline-card:hover { border-color:var(--blue); box-shadow:0 4px 16px rgba(26,92,232,0.10); }
+        .pipeline-card.dragging { opacity:0.4; cursor:grabbing; }
+        .pipeline-card-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:8px; }
+        .pipeline-card-name { font-size:14px; font-weight:700; color:var(--text-dark); line-height:1.2; }
+        .pipeline-card-meta { font-size:11.5px; color:var(--text-light); display:flex; flex-direction:column; gap:3px; margin-bottom:10px; }
+        .pipeline-card-meta span { display:flex; align-items:center; gap:4px; }
+        .pipeline-card-value { font-family:'Nunito',sans-serif; font-size:15px; font-weight:800; color:var(--blue); margin-bottom:8px; }
+        .pipeline-card-stage-row { margin-bottom:10px; }
+        .pipeline-card-stage-select { width:100%; padding:5px 8px; border-radius:8px; border:1.5px solid var(--line); background:#fff; font-family:'Outfit',sans-serif; font-size:11px; font-weight:700; color:var(--text-dark); cursor:pointer; outline:none; }
+        .pipeline-card-stage-select:focus { border-color:var(--blue); }
+        .pipeline-card-actions { display:flex; gap:6px; border-top:1px solid var(--line); padding-top:10px; margin-top:2px; }
+        .pipeline-action-btn { flex:1; padding:6px 4px; border-radius:8px; border:1.5px solid var(--line); background:#fff; font-size:12px; font-weight:700; cursor:pointer; font-family:'Outfit',sans-serif; color:var(--text-mid); transition:background 0.12s, color 0.12s; display:flex; align-items:center; justify-content:center; gap:4px; }
+        .pipeline-action-btn:hover { background:var(--navy); color:#fff; border-color:var(--navy); }
+        .pipeline-action-btn.fu { background:#fffbeb; border-color:#fcd34d; color:#92400e; }
+        .pipeline-action-btn.fu:hover { background:#f59e0b; color:#fff; border-color:#f59e0b; }
         .pipeline-card-badges { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:4px; }
         .fu-cadence { display:flex; gap:12px; overflow-x:auto; padding-bottom:16px; }
         .fu-col { min-width:170px; flex:0 0 170px; background:#fff; border:1.5px solid var(--line); border-radius:14px; display:flex; flex-direction:column; }
@@ -2265,33 +2278,86 @@ function renderLeadsPipeline() {
         else groups['new'].push(l);
     });
     let html = '<div style="margin-bottom:14px"><button class="btn btn-primary" style="font-size:12px;padding:8px 16px" onclick="showSection(\'entry\')">+ New Lead</button></div>';
-    html += '<div class="leads-pipeline">';
+    html += '<div class="leads-pipeline" id="pipelineBoard">';
     pipelineStages.forEach(stage => {
         const cards = groups[stage.key] || [];
-        html += '<div class="pipeline-col">';
-        html += '<div class="pipeline-col-header"><div class="pipeline-col-title">'+esc(stage.label)+'</div><div class="pipeline-col-count">'+cards.length+' lead'+(cards.length!==1?'s':'')+'</div></div>';
-        html += '<div class="pipeline-cards">';
+        html += '<div class="pipeline-col" id="pcol-'+stage.key+'" ondragover="pipelineDragOver(event,\''+stage.key+'\')" ondragleave="pipelineDragLeave(event)" ondrop="pipelineDrop(event,\''+stage.key+'\')">';
+        html += '<div class="pipeline-col-header">';
+        html += '<div class="pipeline-col-title">'+esc(stage.label)+'</div>';
+        html += '<div class="pipeline-col-count">'+cards.length+' lead'+(cards.length!==1?'s':'')+'</div>';
+        html += '</div>';
+        html += '<div class="pipeline-cards" id="pcards-'+stage.key+'">';
         cards.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach(l => {
-            html += '<div class="pipeline-card" onclick="showLeadDetail('+l.id+')">';
-            html += '<div class="pipeline-card-badges">'+platBadge(l.platform)+'</div>';
+            const val = l.grossValue ? '$'+Number(l.grossValue).toFixed(0) : '';
+            html += '<div class="pipeline-card" id="pcard-'+l.id+'" draggable="true" ondragstart="pipelineDragStart(event,'+l.id+')" ondragend="pipelineDragEnd(event)">';
+            html += '<div class="pipeline-card-top">';
             html += '<div class="pipeline-card-name">'+esc(l.name||'—')+'</div>';
+            html += platBadge(l.platform);
+            html += '</div>';
             html += '<div class="pipeline-card-meta">';
+            if (l.phone) html += '<span>📞 '+esc(l.phone)+'</span>';
             if (l.city) html += '<span>📍 '+esc(l.city)+'</span>';
             if (l.cleaningType) html += '<span>🧹 '+(cleanLabel[l.cleaningType]||l.cleaningType)+'</span>';
-            if (l.phone) html += '<span>📞 '+esc(l.phone)+'</span>';
             html += '<span style="color:var(--muted)">'+timeSince(l.createdAt||l.date)+'</span>';
             html += '</div>';
-            html += '<div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">';
+            if (val) html += '<div class="pipeline-card-value">'+val+'</div>';
+            html += '<div class="pipeline-card-stage-row">';
+            html += '<select class="pipeline-card-stage-select" onchange="event.stopPropagation();moveLeadStage('+l.id+',this.value)" onclick="event.stopPropagation()">';
             pipelineStages.forEach(s2 => {
-                if (s2.key === stage.key) return;
-                html += '<button class="fu-card-btn" onclick="event.stopPropagation();moveLeadStage('+l.id+',\''+s2.key+'\')" title="'+esc(s2.label)+'">→ '+esc(s2.label)+'</button>';
+                html += '<option value="'+s2.key+'"'+(s2.key===stage.key?' selected':'')+'>'+esc(s2.label)+'</option>';
             });
-            html += '</div></div>';
+            html += '</select>';
+            html += '</div>';
+            html += '<div class="pipeline-card-actions">';
+            html += '<button class="pipeline-action-btn" onclick="event.stopPropagation();showLeadDetail('+l.id+')" title="View / Edit">✏️ Edit</button>';
+            html += '<button class="pipeline-action-btn fu" onclick="event.stopPropagation();goToLeadFollowUp('+l.id+')" title="Follow Up">🔔 Follow Up</button>';
+            html += '</div>';
+            html += '</div>';
         });
         html += '</div></div>';
     });
     html += '</div>';
     container.innerHTML = html;
+}
+
+let _dragLeadId = null;
+
+function pipelineDragStart(e, id) {
+    _dragLeadId = id;
+    e.dataTransfer.effectAllowed = 'move';
+    e.currentTarget.classList.add('dragging');
+}
+function pipelineDragEnd(e) {
+    e.currentTarget.classList.remove('dragging');
+    document.querySelectorAll('.pipeline-col').forEach(c => c.classList.remove('drag-over'));
+}
+function pipelineDragOver(e, stageKey) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    document.querySelectorAll('.pipeline-col').forEach(c => c.classList.remove('drag-over'));
+    document.getElementById('pcol-'+stageKey) && document.getElementById('pcol-'+stageKey).classList.add('drag-over');
+}
+function pipelineDragLeave(e) {
+    e.currentTarget.classList.remove('drag-over');
+}
+function pipelineDrop(e, stageKey) {
+    e.preventDefault();
+    document.querySelectorAll('.pipeline-col').forEach(c => c.classList.remove('drag-over'));
+    if (_dragLeadId !== null) {
+        moveLeadStage(_dragLeadId, stageKey);
+        _dragLeadId = null;
+    }
+}
+
+function goToLeadFollowUp(id) {
+    const l = leads.find(x => x.id === id);
+    if (!l) return;
+    if (!l.followUp || (l.followUp !== 'yes' && l.followUp !== 'maybe')) {
+        l.followUp = 'yes';
+        if (l.followUpStep === undefined || l.followUpStep === null) l.followUpStep = 0;
+        saveLead(l);
+    }
+    switchLeadsView('followup');
 }
 
 function moveLeadStage(id, newStage) {
