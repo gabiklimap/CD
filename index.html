@@ -1932,11 +1932,18 @@ auth.onAuthStateChanged(function(user) {
                 return;
             }
 
-            // If no profile and not an admin → deny
+            // If no profile and not an admin → auto-create minimal member profile
+            // (user existed in Firebase Auth but wasn't created through the Team panel)
             if (!currentTeamProfile) {
-                auth.signOut();
-                showErr('Account not found in team. Contact your admin.');
-                return;
+                currentTeamProfile = {
+                    name: user.displayName || user.email.split('@')[0],
+                    email: user.email,
+                    role: 'member',
+                    active: true,
+                    createdAt: new Date().toISOString().slice(0,10),
+                    allowedTabs: []
+                };
+                db.ref('team/'+user.uid).set(currentTeamProfile);
             }
 
             document.getElementById('authScreen').style.display = 'none';
