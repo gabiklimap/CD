@@ -577,9 +577,8 @@
             <button class="nav-tab" id="tab-commercial" onclick="showSection('commercial')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>Commercial</button>
             <button class="nav-tab" id="tab-clients" onclick="showSection('clients')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Clients</button>
             <div class="side-label" style="margin-top:8px">Operations</div>
-            <button class="nav-tab" id="tab-goals" onclick="showSection('goals')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>Goals</button>
-            <button class="nav-tab" id="tab-hiring" onclick="showSection('hiring')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Cleaners</button>
-            <button class="nav-tab" id="tab-todo" onclick="showSection('todo')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>To-Do <span class="nav-tab-badge" id="todoGlobalBadge" style="display:none">0</span></button>
+            <button class="nav-tab" id="tab-goalstodo" onclick="showSection('goalstodo')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Goals & Tasks <span class="nav-tab-badge" id="todoGlobalBadge" style="display:none">0</span></button>
+            <button class="nav-tab" id="tab-hiring" onclick="showSection('hiring')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Cleaners</button>
             <button class="nav-tab" id="tab-settings" onclick="showSection('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
             <button class="nav-tab" id="tab-team" onclick="showSection('team')" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Team</button>
         </nav>
@@ -746,7 +745,14 @@
     <!-- ===== COMMISSIONS ===== -->
     <div id="sec-commissions" class="page" style="display:none">
         <div class="section-header">
-            <div class="page-title">Commissions — Gabi</div>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+                <div class="page-title" id="commPageTitle">Commissions</div>
+                <div id="commPersonFilterWrap" style="display:none">
+                    <select class="month-selector" id="commPersonFilter" onchange="onCommPersonFilterChange()" style="font-size:12px;padding:6px 10px">
+                        <option value="">All Members</option>
+                    </select>
+                </div>
+            </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <label style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:.5px">From</label>
                 <input type="date" class="month-selector" id="commDateFromInput" style="width:140px" onchange="onCommDateChange()">
@@ -809,6 +815,10 @@
 
     <!-- ===== GOALS ===== -->
     <div id="sec-goals" class="page" style="display:none">
+        <div class="goals-view-tabs" style="margin-bottom:0;margin-top:0;padding-bottom:0" id="goalsTasksTabBar">
+            <button class="goals-view-tab active" id="gtt-goals" onclick="showSection('goals')">🎯 Goals</button>
+            <button class="goals-view-tab" id="gtt-todo" onclick="showSection('todo')">✅ Tasks</button>
+        </div>
         <div class="section-header">
             <div class="page-title">Goals &amp; Tasks</div>
             <div id="goalsHeaderActions" style="display:flex;gap:8px;align-items:center"></div>
@@ -1392,21 +1402,15 @@
     <!-- ===== HIRING ===== -->
     <!-- ===== TO-DO SECTION ===== -->
     <div id="sec-todo" class="page" style="display:none">
-        <div class="section-header">
+        <div class="goals-view-tabs" style="margin-bottom:0" id="goalsTasksTabBar2">
+            <button class="goals-view-tab" id="gtt2-goals" onclick="showSection('goals')">🎯 Goals</button>
+            <button class="goals-view-tab active" id="gtt2-todo" onclick="showSection('todo')">✅ Tasks</button>
+        </div>
+        <div class="section-header" style="margin-top:16px">
             <div class="page-title">To-Do List</div>
         </div>
-        <!-- Person tabs -->
-        <div class="todo-person-tabs">
-            <button class="todo-person-tab active" id="todotab-parker" onclick="switchTodoPerson('parker')">
-                👤 Parker <span class="todo-person-badge" id="todocnt-parker">0</span>
-            </button>
-            <button class="todo-person-tab" id="todotab-gabi" onclick="switchTodoPerson('gabi')">
-                👤 Gabi <span class="todo-person-badge" id="todocnt-gabi">0</span>
-            </button>
-            <button class="todo-person-tab" id="todotab-alicia" onclick="switchTodoPerson('alicia')">
-                👤 Alicia <span class="todo-person-badge" id="todocnt-alicia">0</span>
-            </button>
-        </div>
+        <!-- Person tabs — admin only, rendered by renderTodoPersonTabs() -->
+        <div id="todoPersonTabsContainer"></div>
         <!-- Active tasks by priority -->
         <div id="todoActiveView">
             <div class="todo-priority-block">
@@ -1733,6 +1737,7 @@ let weeklyGoals   = {};
 let appSettings   = { monthlyGoals:{ revenueTarget:0, recurringTarget:0, bookingsTarget:0, conversionTarget:0, customGoals:[] }, specialTodo:[], platforms:[], commissionRules:{}, weeklyGoalItems:[] };
 let currentUser   = null;
 let currentTeamProfile = null; // team/{uid} data for logged-in user
+let currentCommissionFilter = ''; // name string filter for commissions view
 let dbRefs        = [];
 let editingLeadId = null;
 let currentSection = 'dashboard';
@@ -1939,6 +1944,11 @@ auth.onAuthStateChanged(function(user) {
             document.getElementById('navUser').textContent = currentTeamProfile.name || user.displayName || user.email;
 
             renderSidebarForUser();
+            // Set todo person for members
+            if (!isAdmin() && currentTeamProfile && currentTeamProfile.name) {
+                currentTodoPerson = currentTeamProfile.name.toLowerCase();
+            }
+            populateCommissionFilter();
             initDefaults();
             loadLeads();
             loadAdSpend();
@@ -1985,7 +1995,7 @@ const TAB_AREAS = {
     dashboard:'vendas', leads:'vendas', analysis:'vendas', platforms:'vendas', commissions:'vendas', commercial:'vendas',
     clients:'operacoes', reviews:'operacoes',
     hiring:'hiring',
-    todo:'all', team:'admin', goals:'admin', settings:'admin', entry:'admin'
+    todo:'all', team:'admin', goals:'admin', settings:'admin', entry:'admin', goalstodo:'all'
 };
 const AREA_TABS = {
     vendas:    ['dashboard','leads','analysis','platforms','commissions','commercial'],
@@ -2003,29 +2013,34 @@ function isAdmin() {
 
 function canAccessTab(tab) {
     if (!currentUser) return false;
+    if (tab === 'goalstodo') return true; // routed internally
     if (isAdmin()) return true;
     if (!currentTeamProfile || currentTeamProfile.active === false) return false;
     if (tab === 'todo') return true;
+    if (tab === 'goals') return false; // non-admin can reach todo sub-tab, not goals directly
     return !!(currentTeamProfile.allowedTabs && currentTeamProfile.allowedTabs.includes(tab));
 }
 
 function renderSidebarForUser() {
     const admin = isAdmin();
     // Admin-only tabs
-    ['tab-goals','tab-settings','tab-team'].forEach(id => {
+    ['tab-settings','tab-team'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = admin ? '' : 'none';
     });
     // Add Lead button — admin only
     const cta = document.getElementById('tab-entry');
     if (cta) cta.style.display = admin ? '' : 'none';
+    // Goals & Tasks tab: always visible
+    const gtTab = document.getElementById('tab-goalstodo');
+    if (gtTab) gtTab.style.display = '';
     if (admin) return; // admin sees all other tabs
     // Members: show only allowed tabs
     const allowed = (currentTeamProfile && currentTeamProfile.allowedTabs) || [];
-    ['dashboard','leads','analysis','platforms','commissions','commercial','clients','reviews','hiring','todo'].forEach(sec => {
+    ['dashboard','leads','analysis','platforms','commissions','commercial','clients','reviews','hiring'].forEach(sec => {
         const el = document.getElementById('tab-'+sec);
         if (!el) return;
-        el.style.display = (sec === 'todo' || allowed.includes(sec)) ? '' : 'none';
+        el.style.display = allowed.includes(sec) ? '' : 'none';
     });
 }
 
@@ -2136,7 +2151,11 @@ function closeMobileMenu() {
 }
 
 function showSection(sec) {
-    if (!canAccessTab(sec)) return; // block unauthorized sections
+    // 'goalstodo' is a virtual section — route to goals (admin) or todo (member)
+    if (sec === 'goalstodo') {
+        sec = isAdmin() ? 'goals' : 'todo';
+    }
+    if (!canAccessTab(sec)) return;
     closeMobileMenu();
     currentSection = sec;
     const sections = ['dashboard','leads','followup','analysis','platforms','commissions','reviews','commercial','clients','goals','hiring','todo','settings','entry','team'];
@@ -2145,10 +2164,12 @@ function showSection(sec) {
         if (el) el.style.display = s===sec ? 'block' : 'none';
         const tab = document.getElementById('tab-'+s);
         if (tab) tab.classList.toggle('active', s===sec);
-        // side-cta for entry
         const cta = s==='entry' ? document.getElementById('tab-entry') : null;
         if (cta) cta.classList.toggle('active', s===sec);
     });
+    // Goals & Tasks merged nav button
+    const gtTab = document.getElementById('tab-goalstodo');
+    if (gtTab) gtTab.classList.toggle('active', sec==='goals' || sec==='todo');
     if (sec==='dashboard')   renderDashboard();
     if (sec==='leads')       switchLeadsView(leadsViewMode);
     if (sec==='analysis')    renderAnalysis();
@@ -2222,7 +2243,7 @@ function renderDashboard() {
     let commPending=0, commTotal=0;
     const _cr=getCommRules();
     leads.forEach(l => {
-        if (l.bookedBy!=='gabi') return;
+        if (!isAdmin() && currentTeamProfile && currentTeamProfile.name && l.bookedBy !== currentTeamProfile.name.toLowerCase()) return;
         if (l.status==='complaint') return; // complaint = no commission
         const ed = commEntryDate(l);
         const gv = parseFloat(l.grossValue)||0;
@@ -2700,6 +2721,11 @@ function setLeadsQuickFilter(f) {
 
 function getFilteredLeads() {
     let pool = [...leads];
+    // Members see only their own leads
+    if (!isAdmin() && currentTeamProfile && currentTeamProfile.name) {
+        const myName = currentTeamProfile.name.toLowerCase();
+        pool = pool.filter(l => l.bookedBy === myName);
+    }
     if (leadsDateFilter !== 'all') {
         const range = getDateRange(leadsDateFilter);
         if (range) pool = pool.filter(l => l.date && l.date >= range.start && l.date <= range.end);
@@ -3025,7 +3051,7 @@ function renderCommissions() {
     const cr = getCommRules();
 
     leads.forEach(l => {
-        if (l.bookedBy!=='gabi') return;
+        if (currentCommissionFilter && l.bookedBy !== currentCommissionFilter) return;
         if (l.status==='complaint') return;
         const isCountable = l.status==='booked' || l.status==='cancelled';
         if (!isCountable) return;
@@ -3116,7 +3142,7 @@ function renderCommissions() {
         let amt=0;
         const _cr2=getCommRules();
         leads.forEach(l=>{
-            if(l.bookedBy!=='gabi') return;
+            if(currentCommissionFilter && l.bookedBy!==currentCommissionFilter) return;
             if(l.status==='complaint') return;
             const em=commEntryMonth(l), gv=parseFloat(l.grossValue)||0;
             if(em===m2){
@@ -3136,7 +3162,7 @@ function renderCommissions() {
         let amt=0;
         const _cr3=getCommRules();
         leads.forEach(l=>{
-            if(l.bookedBy!=='gabi'||l.platform!==p||l.status==='complaint') return;
+            if((currentCommissionFilter && l.bookedBy!==currentCommissionFilter)||l.platform!==p||l.status==='complaint') return;
             const ed=commEntryDate(l), gv=parseFloat(l.grossValue)||0;
             if(inCommRange(ed)){
                 if(gv>=_cr3.minGross) amt+=gv*(_cr3.bookingRate/100);
@@ -3180,7 +3206,7 @@ function renderReviewBonuses() {
     const manualBonuses = reviewBonuses.filter(r=>r.date&&inCommRange(r.date));
 
     // Lead reviews in date range (auto-sync from leads)
-    const leadReviews = leads.filter(l=>l.hasFiveStarReview&&l.bookedBy==='gabi'&&inCommRange(commEntryDate(l)));
+    const leadReviews = leads.filter(l=>l.hasFiveStarReview&&(!currentCommissionFilter||l.bookedBy===currentCommissionFilter)&&inCommRange(commEntryDate(l)));
 
     if (!manualBonuses.length && !leadReviews.length) {
         container.innerHTML='<div class="table-card"><div class="empty"><span class="empty-icon">⭐</span><p class="empty-text">No review bonuses for this period.</p></div></div>';
@@ -3253,7 +3279,9 @@ function saveLead() {
     const date     = document.getElementById('leadDate').value;
     const platform = document.getElementById('leadPlatform').value;
     const status   = document.getElementById('leadStatus').value;
-    const bookedBy = document.getElementById('leadBookedBy').value;
+    const bookedBy = (!isAdmin() && currentTeamProfile && currentTeamProfile.name)
+        ? currentTeamProfile.name.toLowerCase()
+        : document.getElementById('leadBookedBy').value;
     const cleaning = document.getElementById('leadCleaningType').value;
     const gross    = parseFloat(document.getElementById('leadGrossValue').value)||0;
     const net      = parseFloat(document.getElementById('leadNetValue').value)||0;
@@ -3330,7 +3358,13 @@ function clearLeadForm() {
     document.getElementById('leadDate').valueAsDate=new Date();
     document.getElementById('leadPlatform').value='thumbtack';
     document.getElementById('leadStatus').value='no_response';
-    document.getElementById('leadBookedBy').value='';
+    if (!isAdmin() && currentTeamProfile && currentTeamProfile.name) {
+        document.getElementById('leadBookedBy').value = currentTeamProfile.name.toLowerCase();
+        document.getElementById('leadBookedBy').disabled = true;
+    } else {
+        document.getElementById('leadBookedBy').value='';
+        document.getElementById('leadBookedBy').disabled = false;
+    }
     document.getElementById('leadCleaningType').value='regular';
     document.getElementById('leadGrossValue').value='';
     document.getElementById('leadNetValue').value='';
@@ -4941,18 +4975,19 @@ function loadTodos() {
 }
 
 function updateTodoBadges() {
-    const people = ['parker','gabi','alicia'];
-    let globalCount = 0;
-    people.forEach(p => {
+    const knownPeople = new Set(['parker','gabi','alicia']);
+    teamMembers.forEach(function(m){ if(m.name) knownPeople.add(m.name.toLowerCase()); });
+    knownPeople.forEach(p => {
         const cnt = todos.filter(t => t.person===p && !t.done).length;
-        globalCount += cnt;
         const el = document.getElementById('todocnt-'+p);
         if (el) el.textContent = cnt;
     });
+    // Sidebar badge: current person's count
+    const myCount = todos.filter(t => t.person===currentTodoPerson && !t.done).length;
     const badge = document.getElementById('todoGlobalBadge');
     if (badge) {
-        badge.textContent = globalCount;
-        badge.style.display = globalCount > 0 ? '' : 'none';
+        badge.textContent = myCount;
+        badge.style.display = myCount > 0 ? '' : 'none';
     }
 }
 
@@ -4965,7 +5000,25 @@ function switchTodoPerson(person) {
     renderTodoSection();
 }
 
+function renderTodoPersonTabs() {
+    const container = document.getElementById('todoPersonTabsContainer');
+    if (!container) return;
+    if (!isAdmin()) { container.innerHTML = ''; return; }
+    const knownPeople = new Set(['parker','gabi','alicia']);
+    teamMembers.forEach(function(m){ if(m.name) knownPeople.add(m.name.toLowerCase()); });
+    let html = '<div class="todo-person-tabs">';
+    knownPeople.forEach(function(p) {
+        const label = p.charAt(0).toUpperCase() + p.slice(1);
+        html += '<button class="todo-person-tab' + (p===currentTodoPerson?' active':'') + '" onclick="switchTodoPerson(\''+p+'\')">'
+            + '👤 ' + label + ' <span class="todo-person-badge" id="todocnt-'+p+'">0</span></button>';
+    });
+    html += '</div>';
+    container.innerHTML = html;
+    updateTodoBadges();
+}
+
 function renderTodoSection() {
+    renderTodoPersonTabs();
     updateTodoBadges();
     const priorities = ['high','medium','low'];
     priorities.forEach(pri => {
@@ -5021,8 +5074,12 @@ function addTodoItem(priority) {
     if (!input) return;
     const text = input.value.trim();
     if (!text) { input.focus(); return; }
+    // For members, always assign to themselves
+    const person = (!isAdmin() && currentTeamProfile && currentTeamProfile.name)
+        ? currentTeamProfile.name.toLowerCase()
+        : currentTodoPerson;
     uref('todos').push({
-        person: currentTodoPerson,
+        person,
         priority,
         text,
         done: false,
@@ -5227,6 +5284,51 @@ function restoreClient(id) {
 let teamMembers = [];
 let teamEditUid = null; // uid being edited, null = create mode
 
+function populateCommissionFilter() {
+    const wrap = document.getElementById('commPersonFilterWrap');
+    const sel = document.getElementById('commPersonFilter');
+    const title = document.getElementById('commPageTitle');
+    if (!wrap || !sel) return;
+    if (!isAdmin()) {
+        wrap.style.display = 'none';
+        currentCommissionFilter = (currentTeamProfile && currentTeamProfile.name) ? currentTeamProfile.name.toLowerCase() : '';
+        if (title) title.textContent = 'Commissions — ' + ((currentTeamProfile && currentTeamProfile.name) || 'My');
+        return;
+    }
+    wrap.style.display = '';
+    while (sel.options.length > 1) sel.remove(1);
+    if (currentTeamProfile && currentTeamProfile.name) {
+        const opt = document.createElement('option');
+        opt.value = currentTeamProfile.name.toLowerCase();
+        opt.textContent = currentTeamProfile.name + ' (me)';
+        sel.add(opt);
+    }
+    teamMembers.forEach(function(m) {
+        if (!m.name) return;
+        const myName = (currentTeamProfile && currentTeamProfile.name) ? currentTeamProfile.name.toLowerCase() : '';
+        if (m.name.toLowerCase() === myName) return;
+        const opt = document.createElement('option');
+        opt.value = m.name.toLowerCase();
+        opt.textContent = m.name;
+        sel.add(opt);
+    });
+    if (!currentCommissionFilter && currentTeamProfile && currentTeamProfile.name) {
+        currentCommissionFilter = currentTeamProfile.name.toLowerCase();
+        sel.value = currentCommissionFilter;
+    } else {
+        sel.value = currentCommissionFilter;
+    }
+    if (title) title.textContent = currentCommissionFilter ? 'Commissions — ' + currentCommissionFilter.charAt(0).toUpperCase() + currentCommissionFilter.slice(1) : 'Commissions — All';
+}
+
+function onCommPersonFilterChange() {
+    const sel = document.getElementById('commPersonFilter');
+    const title = document.getElementById('commPageTitle');
+    currentCommissionFilter = sel ? sel.value : '';
+    if (title) title.textContent = currentCommissionFilter ? 'Commissions — ' + currentCommissionFilter.charAt(0).toUpperCase() + currentCommissionFilter.slice(1) : 'Commissions — All';
+    renderCommissions();
+}
+
 function loadTeamMembers(cb) {
     db.ref('team').once('value').then(function(snap) {
         teamMembers = [];
@@ -5246,7 +5348,7 @@ function loadTeamMembers(cb) {
 function renderTeamSection() {
     if (!isAdmin()) return;
     document.getElementById('teamContent').innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px 0">Loading…</div>';
-    loadTeamMembers(function() { _renderTeamContent(); });
+    loadTeamMembers(function() { _renderTeamContent(); populateCommissionFilter(); });
 }
 
 function _renderTeamContent() {
