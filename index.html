@@ -768,7 +768,10 @@
         <div class="form-section-title" style="margin-bottom:12px">Commission Details</div>
         <div id="commTableContainer"></div>
         <div style="margin-top:28px">
-            <div class="form-section-title">Standalone Review Bonuses</div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+                <div class="form-section-title" style="margin-bottom:0">Standalone Review Bonuses</div>
+                <span id="rvEditBanner" style="display:none;font-size:11px;font-weight:700;color:#f59e0b;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.3);border-radius:5px;padding:2px 8px">✏️ Editing</span>
+            </div>
             <div class="form-card" style="background:var(--navy-mid);border-color:rgba(255,255,255,0.1);box-shadow:none">
                 <div class="form-grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
                     <div class="form-group">
@@ -793,8 +796,9 @@
                         <label class="form-label" style="color:rgba(255,255,255,0.6)">VA Mentioned?</label>
                         <div class="checkbox-row"><label class="check-pill"><input type="checkbox" id="rvVaMentioned"><span class="check-pill-label" style="color:rgba(255,255,255,0.7)">Yes (+$10)</span></label></div>
                     </div>
-                    <div class="form-group" style="justify-content:flex-end">
-                        <button class="btn btn-teal" style="margin-top:auto" onclick="saveReviewBonus()">Add Bonus</button>
+                    <div class="form-group" style="justify-content:flex-end;gap:8px">
+                        <button class="btn btn-teal" id="rvSaveBtn" style="margin-top:auto" onclick="saveReviewBonus()">Add Bonus</button>
+                        <button class="btn" id="rvCancelBtn" style="margin-top:auto;display:none" onclick="cancelEditReviewBonus()">Cancel</button>
                     </div>
                 </div>
             </div>
@@ -3301,19 +3305,67 @@ function saveReviewBonus() {
     const cleanerName = (document.getElementById('rvCleanerName').value||'').trim();
     const assignedTo = (document.getElementById('rvAssignedTo') && document.getElementById('rvAssignedTo').value)||'';
     if (!name||!date) { showToast('Please enter client name and date.'); return; }
-    reviewBonuses.push({ id:Date.now(), date, clientName:name, vaMentioned:vaM, cleanerName, assignedTo });
-    saveReviewBonuses();
+    if (editingReviewBonusId !== null) {
+        const idx = reviewBonuses.findIndex(function(r){ return r.id===editingReviewBonusId; });
+        if (idx !== -1) reviewBonuses[idx] = Object.assign({}, reviewBonuses[idx], { date, clientName:name, vaMentioned:vaM, cleanerName, assignedTo });
+        editingReviewBonusId = null;
+        saveReviewBonuses();
+        const saveBtn = document.getElementById('rvSaveBtn');
+        const cancelBtn = document.getElementById('rvCancelBtn');
+        const banner = document.getElementById('rvEditBanner');
+        if (saveBtn) saveBtn.textContent = 'Add Bonus';
+        if (cancelBtn) cancelBtn.style.display = 'none';
+        if (banner) banner.style.display = 'none';
+        showToast('Review bonus updated! ✏️');
+    } else {
+        reviewBonuses.push({ id:Date.now(), date, clientName:name, vaMentioned:vaM, cleanerName, assignedTo });
+        saveReviewBonuses();
+        showToast('Review bonus added! ⭐');
+    }
     document.getElementById('rvClientName').value='';
     document.getElementById('rvDate').valueAsDate=new Date();
     document.getElementById('rvVaMentioned').checked=false;
     document.getElementById('rvCleanerName').value='';
     if (document.getElementById('rvAssignedTo')) document.getElementById('rvAssignedTo').value='';
-    showToast('Review bonus added! ⭐');
 }
 function deleteReviewBonus(id) {
     if (!confirm('Delete this review bonus?')) return;
     reviewBonuses = reviewBonuses.filter(r=>r.id!==id);
     saveReviewBonuses();
+}
+let editingReviewBonusId = null;
+function editReviewBonus(id) {
+    const r = reviewBonuses.find(function(x){ return x.id===id; });
+    if (!r) return;
+    editingReviewBonusId = id;
+    document.getElementById('rvClientName').value = r.clientName||r.name||'';
+    document.getElementById('rvDate').value = r.date||'';
+    document.getElementById('rvVaMentioned').checked = !!r.vaMentioned;
+    document.getElementById('rvCleanerName').value = r.cleanerName||'';
+    if (document.getElementById('rvAssignedTo')) document.getElementById('rvAssignedTo').value = r.assignedTo||'';
+    const saveBtn = document.getElementById('rvSaveBtn');
+    const cancelBtn = document.getElementById('rvCancelBtn');
+    const banner = document.getElementById('rvEditBanner');
+    if (saveBtn) saveBtn.textContent = 'Save Changes';
+    if (cancelBtn) cancelBtn.style.display = '';
+    if (banner) banner.style.display = '';
+    // Scroll form into view
+    const formCard = document.querySelector('#sec-commissions .form-card');
+    if (formCard) formCard.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+function cancelEditReviewBonus() {
+    editingReviewBonusId = null;
+    document.getElementById('rvClientName').value='';
+    document.getElementById('rvDate').valueAsDate=new Date();
+    document.getElementById('rvVaMentioned').checked=false;
+    document.getElementById('rvCleanerName').value='';
+    if (document.getElementById('rvAssignedTo')) document.getElementById('rvAssignedTo').value='';
+    const saveBtn = document.getElementById('rvSaveBtn');
+    const cancelBtn = document.getElementById('rvCancelBtn');
+    const banner = document.getElementById('rvEditBanner');
+    if (saveBtn) saveBtn.textContent = 'Add Bonus';
+    if (cancelBtn) cancelBtn.style.display = 'none';
+    if (banner) banner.style.display = 'none';
 }
 function renderReviewBonuses() {
     const cr2 = getCommRules();
@@ -3339,10 +3391,10 @@ function renderReviewBonuses() {
         html+='<tr style="background:rgba(78,205,196,0.06)"><td>'+fmtDate(commEntryDate(l))+'</td><td><span class="client-name">'+esc(l.name)+'</span></td><td><span class="badge badge-blue">Via Lead</span></td><td>'+(l.vaMentioned?'<span class="badge badge-ok">Yes (+$'+cr2.vaMentionedBonus+')</span>':'<span class="badge">No (+$'+cr2.reviewBonus+')</span>')+'</td><td class="td-right"><span class="comm-value">$'+amt.toFixed(2)+'</span></td><td><button class="btn btn-edit" onclick="showLeadDetail('+l.id+')" title="View lead">👁</button></td></tr>';
     });
 
-    // Manual bonuses (deletable)
+    // Manual bonuses (editable + deletable)
     manualBonuses.sort((a,b)=>b.date.localeCompare(a.date)).forEach(r=>{
         const amt=r.vaMentioned?cr2.vaMentionedBonus:cr2.reviewBonus;
-        html+='<tr><td>'+fmtDate(r.date)+'</td><td><span class="client-name">'+esc(r.clientName||r.name||'')+'</span></td><td><span class="badge badge-grey">Manual</span></td><td>'+(r.vaMentioned?'<span class="badge badge-ok">Yes (+$'+cr2.vaMentionedBonus+')</span>':'<span class="badge">No (+$'+cr2.reviewBonus+')</span>')+'</td><td class="td-right"><span class="comm-value">$'+amt.toFixed(2)+'</span></td><td><button class="btn btn-danger" onclick="deleteReviewBonus('+r.id+')" title="Delete">✕</button></td></tr>';
+        html+='<tr><td>'+fmtDate(r.date)+'</td><td><span class="client-name">'+esc(r.clientName||r.name||'')+'</span></td><td><span class="badge badge-grey">Manual</span></td><td>'+(r.vaMentioned?'<span class="badge badge-ok">Yes (+$'+cr2.vaMentionedBonus+')</span>':'<span class="badge">No (+$'+cr2.reviewBonus+')</span>')+'</td><td class="td-right"><span class="comm-value">$'+amt.toFixed(2)+'</span></td><td style="white-space:nowrap"><button class="btn btn-edit" onclick="editReviewBonus('+r.id+')" title="Edit" style="margin-right:4px">✏️</button><button class="btn btn-danger" onclick="deleteReviewBonus('+r.id+')" title="Delete">✕</button></td></tr>';
     });
 
     html+='</tbody></table></div></div>';
