@@ -1078,9 +1078,35 @@
         <!-- ===== PANE: Account ===== -->
         <div class="settings-pane" id="spane-account">
             <div class="form-section-title" style="margin-bottom:14px">Account</div>
-            <div class="form-card" style="margin-bottom:20px">
+            <div class="form-card" style="margin-bottom:16px">
                 <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--text-light);margin-bottom:6px">Logged in as</div>
                 <div id="settingsAccountEmail" style="font-size:16px;font-weight:700;color:var(--navy);margin-bottom:0"></div>
+            </div>
+            <div class="form-card" style="margin-bottom:16px">
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-mid);margin-bottom:14px">Change Name</div>
+                <div class="form-grid" style="margin-bottom:14px">
+                    <div class="form-group">
+                        <label class="form-label">Display Name</label>
+                        <input type="text" class="form-input" id="settingsNewName" placeholder="Your name">
+                    </div>
+                </div>
+                <div id="settingsNameMsg" style="font-size:12px;font-weight:600;display:none;margin-bottom:10px"></div>
+                <div class="btn-row">
+                    <button class="btn btn-primary" onclick="settingsChangeName()">Update Name</button>
+                </div>
+            </div>
+            <div class="form-card" style="margin-bottom:16px">
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-mid);margin-bottom:14px">Change Email</div>
+                <div class="form-grid" style="margin-bottom:14px">
+                    <div class="form-group">
+                        <label class="form-label">New Email</label>
+                        <input type="email" class="form-input" id="settingsNewEmail" placeholder="new@email.com">
+                    </div>
+                </div>
+                <div id="settingsEmailMsg" style="font-size:12px;font-weight:600;display:none;margin-bottom:10px"></div>
+                <div class="btn-row">
+                    <button class="btn btn-primary" onclick="settingsChangeEmail()">Update Email</button>
+                </div>
             </div>
             <div class="form-card">
                 <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-mid);margin-bottom:14px">Change Password</div>
@@ -1269,8 +1295,6 @@
                         <label class="form-label">Booked By</label>
                         <select class="form-select" id="leadBookedBy" onchange="onBookedByChange()">
                             <option value="">— Select —</option>
-                            <option value="gabi">Gabi</option>
-                            <option value="parker">Parker</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -1956,6 +1980,8 @@ auth.onAuthStateChanged(function(user) {
                 currentTodoPerson = currentTeamProfile.name.toLowerCase();
             }
             populateCommissionFilter();
+            // Load team members so booked-by select is populated correctly
+            loadTeamMembers(function() { populateBookedBySelect(); populateCommissionFilter(); });
             initDefaults();
             loadLeads();
             loadAdSpend();
@@ -3365,6 +3391,7 @@ function clearLeadForm() {
     document.getElementById('leadDate').valueAsDate=new Date();
     document.getElementById('leadPlatform').value='thumbtack';
     document.getElementById('leadStatus').value='no_response';
+    populateBookedBySelect();
     if (!isAdmin() && currentTeamProfile && currentTeamProfile.name) {
         document.getElementById('leadBookedBy').value = currentTeamProfile.name.toLowerCase();
         document.getElementById('leadBookedBy').disabled = true;
@@ -3420,6 +3447,7 @@ function editLead(id) {
     document.getElementById('leadDate').value=l.date||'';
     document.getElementById('leadPlatform').value=l.platform||'thumbtack';
     document.getElementById('leadStatus').value=l.status||'no_response';
+    populateBookedBySelect();
     document.getElementById('leadBookedBy').value=l.bookedBy||'';
     document.getElementById('leadCleaningType').value=l.cleaningType||'regular';
     document.getElementById('leadGrossValue').value=l.grossValue||'';
@@ -4165,6 +4193,8 @@ function renderSettings() {
     // Account tab
     const emailEl = document.getElementById('settingsAccountEmail');
     if (emailEl) emailEl.textContent = currentUser.email;
+    const nameInputEl = document.getElementById('settingsNewName');
+    if (nameInputEl && !nameInputEl.value) nameInputEl.placeholder = (currentTeamProfile && currentTeamProfile.name) || currentUser.displayName || 'Your name';
     // Goals tab
     const mg = appSettings.monthlyGoals;
     const revEl = document.getElementById('setRevenueTarget');    if (revEl) revEl.value = mg.revenueTarget||'';
@@ -4787,6 +4817,39 @@ function formatHiringPhone(input) {
     else if (v.length >= 1) input.value = '('+v;
 }
 
+function settingsChangeName() {
+    const name = (document.getElementById('settingsNewName').value || '').trim();
+    const msg  = document.getElementById('settingsNameMsg');
+    msg.style.display = 'block';
+    if (!name) { msg.style.color='#991b1b'; msg.textContent='Enter a name.'; return; }
+    currentUser.updateProfile({ displayName: name }).then(function() {
+        // Update team profile name in DB
+        return db.ref('team/'+currentUser.uid).update({ name: name });
+    }).then(function() {
+        if (currentTeamProfile) currentTeamProfile.name = name;
+        document.getElementById('navUser').textContent = name;
+        msg.style.color='#166534'; msg.textContent='✓ Name updated!';
+        document.getElementById('settingsNewName').value = '';
+        showToast('Name updated!');
+    }).catch(function(e) { msg.style.color='#991b1b'; msg.textContent=friendlyError(e.code); });
+}
+
+function settingsChangeEmail() {
+    const email = (document.getElementById('settingsNewEmail').value || '').trim();
+    const msg   = document.getElementById('settingsEmailMsg');
+    msg.style.display = 'block';
+    if (!email) { msg.style.color='#991b1b'; msg.textContent='Enter a new email.'; return; }
+    currentUser.updateEmail(email).then(function() {
+        return db.ref('team/'+currentUser.uid).update({ email: email });
+    }).then(function() {
+        if (currentTeamProfile) currentTeamProfile.email = email;
+        document.getElementById('settingsAccountEmail').textContent = email;
+        msg.style.color='#166534'; msg.textContent='✓ Email updated!';
+        document.getElementById('settingsNewEmail').value = '';
+        showToast('Email updated!');
+    }).catch(function(e) { msg.style.color='#991b1b'; msg.textContent=friendlyError(e.code); });
+}
+
 function settingsChangePassword() {
     const np  = document.getElementById('settingsNewPass').value;
     const npc = document.getElementById('settingsNewPassConfirm').value;
@@ -5007,14 +5070,44 @@ function switchTodoPerson(person) {
     renderTodoSection();
 }
 
+function getActivePeople() {
+    // Returns set of lowercase person names that are active (for todo tabs + booked-by)
+    const people = new Set(['parker','gabi','alicia']); // legacy names always kept
+    teamMembers.forEach(function(m) {
+        if (m.name && m.active !== false) people.add(m.name.toLowerCase());
+        // Keep deactivated/deleted legacy names visible in existing data only via loadTodos filter
+    });
+    return people;
+}
+
+function populateBookedBySelect() {
+    const sel = document.getElementById('leadBookedBy');
+    if (!sel) return;
+    const current = sel.value;
+    while (sel.options.length > 1) sel.remove(1);
+    // Active team members + legacy names
+    const people = getActivePeople();
+    people.forEach(function(p) {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p.charAt(0).toUpperCase() + p.slice(1);
+        sel.add(opt);
+    });
+    sel.value = current;
+}
+
 function renderTodoPersonTabs() {
     const container = document.getElementById('todoPersonTabsContainer');
     if (!container) return;
     if (!isAdmin()) { container.innerHTML = ''; return; }
-    const knownPeople = new Set(['parker','gabi','alicia']);
-    teamMembers.forEach(function(m){ if(m.name) knownPeople.add(m.name.toLowerCase()); });
+    // Only show active members (+ legacy names that have tasks)
+    const activePeople = getActivePeople();
+    // Also include legacy people who have existing tasks even if not in team
+    const legacyWithTasks = new Set();
+    todos.forEach(function(t){ if(t.person && !activePeople.has(t.person)) legacyWithTasks.add(t.person); });
+    const allPeople = new Set([...activePeople, ...legacyWithTasks]);
     let html = '<div class="todo-person-tabs">';
-    knownPeople.forEach(function(p) {
+    allPeople.forEach(function(p) {
         const label = p.charAt(0).toUpperCase() + p.slice(1);
         html += '<button class="todo-person-tab' + (p===currentTodoPerson?' active':'') + '" onclick="switchTodoPerson(\''+p+'\')">'
             + '👤 ' + label + ' <span class="todo-person-badge" id="todocnt-'+p+'">0</span></button>';
@@ -5396,6 +5489,7 @@ function _renderTeamContent() {
             (!isMain ? '<button class="btn" style="font-size:11px;padding:5px 11px;margin-left:auto" onclick="teamStartEdit(\'' + m._uid + '\')">Edit</button>' : '') +
             (!isMain && active ? '<button class="btn" style="font-size:11px;padding:5px 11px;background:#fee2e2;border-color:#fca5a5;color:#991b1b" onclick="teamToggleActive(\'' + m._uid + '\',false)">Desativar</button>' : '') +
             (!isMain && !active ? '<button class="btn" style="font-size:11px;padding:5px 11px;background:#dcfce7;border-color:#86efac;color:#166534" onclick="teamToggleActive(\'' + m._uid + '\',true)">Reativar</button>' : '') +
+            (!isMain ? '<button class="btn" style="font-size:11px;padding:5px 11px;background:#fee2e2;border-color:#fca5a5;color:#991b1b" onclick="teamDeleteUser(\'' + m._uid + '\',\'' + esc(m.name||'') + '\')">Excluir</button>' : '') +
             '</div>' +
             '</div>';
     });
@@ -5488,12 +5582,23 @@ function teamCancelEdit() {
     _renderTeamContent();
 }
 
+function teamDeleteUser(uid, name) {
+    if (!confirm('Excluir "' + name + '" permanentemente? Isso não pode ser desfeito.\n\nNota: a conta de autenticação do usuário no Firebase continuará existindo — apenas o perfil de equipe será removido.')) return;
+    db.ref('team/'+uid).remove().then(function() {
+        showToast('Usuário excluído.');
+        renderTeamSection();
+        populateBookedBySelect();
+    }).catch(function(e) { showToast('Erro: '+e.message); });
+}
+
 function teamToggleActive(uid, active) {
     const label = active ? 'reativar' : 'desativar';
     if (!confirm('Deseja ' + label + ' este usuário?')) return;
     db.ref('team/'+uid).update({ active: active }).then(function() {
         showToast(active ? 'Usuário reativado.' : 'Usuário desativado.');
         renderTeamSection();
+        populateBookedBySelect();
+        if (currentSection === 'todo') renderTodoPersonTabs();
     }).catch(function(e) { alert('Error: '+e.message); });
 }
 
@@ -5521,6 +5626,7 @@ function teamSaveUser() {
                 showToast('User updated!');
                 teamEditUid = null;
                 renderTeamSection();
+                populateBookedBySelect();
             }).catch(function(e) { showFormMsg('Error: '+e.message); });
         return;
     }
@@ -5553,6 +5659,7 @@ function teamSaveUser() {
     }).then(function() {
         showToast('User created!');
         renderTeamSection();
+        populateBookedBySelect();
     }).catch(function(e) {
         secondaryAuth.signOut().catch(function(){});
         showFormMsg('Error: ' + (e.message || e.code));
