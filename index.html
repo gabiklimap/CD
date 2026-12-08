@@ -5228,17 +5228,24 @@ let teamMembers = [];
 let teamEditUid = null; // uid being edited, null = create mode
 
 function loadTeamMembers(cb) {
-    db.ref('team').once('value', function(snap) {
+    db.ref('team').once('value').then(function(snap) {
         teamMembers = [];
         const val = snap.val() || {};
-        Object.keys(val).forEach(uid => teamMembers.push(Object.assign({ _uid: uid }, val[uid])));
-        teamMembers.sort((a,b) => (a.name||'').localeCompare(b.name||''));
+        Object.keys(val).forEach(function(uid) {
+            teamMembers.push(Object.assign({ _uid: uid }, val[uid]));
+        });
+        teamMembers.sort(function(a,b){ return (a.name||'').localeCompare(b.name||''); });
         if (cb) cb();
+    }).catch(function(err) {
+        console.warn('team load error:', err);
+        teamMembers = [];
+        if (cb) cb(); // still render the form
     });
 }
 
 function renderTeamSection() {
     if (!isAdmin()) return;
+    document.getElementById('teamContent').innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px 0">Loading…</div>';
     loadTeamMembers(function() { _renderTeamContent(); });
 }
 
