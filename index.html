@@ -75,6 +75,8 @@
         .auth-tab.active { background: var(--navy); color: var(--white); }
         .auth-error { display: none; padding: 10px 14px; background: rgba(239,68,68,0.1); border: 1.5px solid rgba(239,68,68,0.3); border-radius: 10px; color: #dc2626; font-size: 12px; font-weight: 600; margin-bottom: 16px; }
         .auth-error.show { display: block; }
+        .auth-msg { display: none; padding: 10px 14px; background: rgba(34,197,94,0.1); border: 1.5px solid rgba(34,197,94,0.3); border-radius: 10px; color: #166534; font-size: 12px; font-weight: 600; margin-bottom: 16px; }
+        .auth-msg.show { display: block; }
         .auth-form { display: flex; flex-direction: column; gap: 14px; }
         .auth-field { display: flex; flex-direction: column; gap: 6px; }
         .auth-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--text-mid); }
@@ -521,22 +523,13 @@
         <div class="auth-card">
             <div class="checker"></div>
             <div class="auth-card-body">
-                <div class="auth-tabs">
-                    <button class="auth-tab active" id="tabLogin" onclick="switchTab('login')">Login</button>
-                    <button class="auth-tab" id="tabRegister" onclick="switchTab('register')">Create Account</button>
-                </div>
                 <div class="auth-error" id="authError"></div>
+                <div class="auth-msg" id="authMsg"></div>
                 <div class="auth-form" id="loginForm">
                     <div class="auth-field"><label class="auth-label">Email</label><input type="email" class="auth-input" id="loginEmail" placeholder="you@example.com" onkeydown="if(event.key==='Enter')login()"></div>
                     <div class="auth-field"><label class="auth-label">Password</label><input type="password" class="auth-input" id="loginPassword" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()"></div>
                     <button class="auth-btn" onclick="login()">Sign In</button>
-                </div>
-                <div class="auth-form" id="registerForm" style="display:none">
-                    <div class="auth-field"><label class="auth-label">Your Name</label><input type="text" class="auth-input" id="registerName" placeholder="Jane Smith" onkeydown="if(event.key==='Enter')register()"></div>
-                    <div class="auth-field"><label class="auth-label">Email</label><input type="email" class="auth-input" id="registerEmail" placeholder="you@example.com" onkeydown="if(event.key==='Enter')register()"></div>
-                    <div class="auth-field"><label class="auth-label">Password</label><input type="password" class="auth-input" id="registerPassword" placeholder="min. 6 characters" onkeydown="if(event.key==='Enter')register()"></div>
-                    <div class="auth-field"><label class="auth-label">Confirm Password</label><input type="password" class="auth-input" id="registerConfirm" placeholder="repeat password" onkeydown="if(event.key==='Enter')register()"></div>
-                    <button class="auth-btn" onclick="register()">Create Account</button>
+                    <button type="button" style="background:none;border:none;color:rgba(255,255,255,0.5);font-size:12px;font-weight:600;cursor:pointer;text-align:center;padding:4px;font-family:inherit;" onclick="forgotPassword()">Forgot your password?</button>
                 </div>
             </div>
         </div>
@@ -588,6 +581,7 @@
             <button class="nav-tab" id="tab-hiring" onclick="showSection('hiring')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Cleaners</button>
             <button class="nav-tab" id="tab-todo" onclick="showSection('todo')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>To-Do <span class="nav-tab-badge" id="todoGlobalBadge" style="display:none">0</span></button>
             <button class="nav-tab" id="tab-settings" onclick="showSection('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
+            <button class="nav-tab" id="tab-team" onclick="showSection('team')" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Team</button>
         </nav>
 
         <div class="side-foot">
@@ -685,8 +679,20 @@
         </div>
         <div id="leadsTableContainer"></div>
         </div><!-- end leadsViewTabela -->
-        <div id="leadsViewPipeline" style="display:none"></div>
-        <div id="leadsViewFollowup" style="display:none"></div>
+        <div id="leadsViewPipeline" style="display:none">
+            <div style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <button class="btn btn-primary" style="font-size:12px;padding:8px 16px" onclick="showSection('entry')">+ New Lead</button>
+                <div class="search-wrap" style="max-width:240px"><span class="search-icon">🔍</span>
+                <input type="text" class="search-input" id="pipelineSearch" placeholder="Search by name…" oninput="pipelineSearchTerm=this.value.toLowerCase();renderLeadsPipelineBoard()"></div>
+            </div>
+            <div id="pipelineBoardContainer"></div>
+        </div>
+        <div id="leadsViewFollowup" style="display:none">
+            <div class="search-wrap" style="max-width:240px;margin-bottom:14px"><span class="search-icon">🔍</span>
+                <input type="text" class="search-input" id="followupSearch" placeholder="Search by name…" oninput="followupSearchTerm=this.value.toLowerCase();renderLeadsCadenceBoard()">
+            </div>
+            <div id="followupBoardContainer"></div>
+        </div>
     </div>
 
     <!-- ===== ANALYSIS ===== -->
@@ -1085,6 +1091,14 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- ===== TEAM ===== -->
+    <div id="sec-team" class="page" style="display:none">
+        <div class="section-header">
+            <div class="page-title">Team</div>
+        </div>
+        <div id="teamContent"><div style="color:var(--muted);font-size:14px;padding:40px 0">Loading team…</div></div>
     </div>
 
     <!-- ===== CLIENTS ===== -->
@@ -1695,9 +1709,21 @@ const firebaseConfig = {
     messagingSenderId: "476015113687",
     appId: "1:476015113687:web:2801aa1aebb66398be4792"
 };
+// UID of support@cleaningdefenders.com — ALL data lives under this path
+// If this is wrong it auto-corrects when the admin logs in for the first time
+let ADMIN_UID = 'zECSX2rRYTMS1k80nljk5MRJjTw1';
+const ADMIN_EMAIL = 'support@cleaningdefenders.com';
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db   = firebase.database();
+// Secondary app instance — used only to create new users without logging out admin
+let _secondaryApp = null;
+function getSecondaryAuth() {
+    if (!_secondaryApp) {
+        _secondaryApp = firebase.initializeApp(firebaseConfig, 'Secondary');
+    }
+    return _secondaryApp.auth();
+}
 
 // ===== STATE =====
 let leads         = [];
@@ -1706,6 +1732,7 @@ let reviewBonuses = [];
 let weeklyGoals   = {};
 let appSettings   = { monthlyGoals:{ revenueTarget:0, recurringTarget:0, bookingsTarget:0, conversionTarget:0, customGoals:[] }, specialTodo:[], platforms:[], commissionRules:{}, weeklyGoalItems:[] };
 let currentUser   = null;
+let currentTeamProfile = null; // team/{uid} data for logged-in user
 let dbRefs        = [];
 let editingLeadId = null;
 let currentSection = 'dashboard';
@@ -1804,6 +1831,8 @@ const notBookedReasonLabel = { price_high:'Price Too High', other_company:'Anoth
 
 let leadsQuickFilter = '';
 let leadsViewMode = 'tabela';
+let pipelineSearchTerm = '';
+let followupSearchTerm = '';
 
 // Chart instances
 const charts = {};
@@ -1829,13 +1858,7 @@ function monthLeadsFor(m) { return leads.filter(l => (l.date||'').slice(0,7) ===
 function platBadge(p) { const c = platColors[p]||'#94a3b8'; return '<span class="plat-badge" style="background:'+c+';color:#fff">'+(platLabel[p]||p)+'</span>'; }
 
 // ===== AUTH =====
-function switchTab(tab) {
-    document.getElementById('tabLogin').classList.toggle('active', tab==='login');
-    document.getElementById('tabRegister').classList.toggle('active', tab==='register');
-    document.getElementById('loginForm').style.display = tab==='login' ? 'flex' : 'none';
-    document.getElementById('registerForm').style.display = tab==='register' ? 'flex' : 'none';
-    hideErr();
-}
+function switchTab(tab) { hideErr(); } // register tab removed — only login exists
 function showErr(msg) { const e = document.getElementById('authError'); e.textContent=msg; e.classList.add('show'); }
 function hideErr() { document.getElementById('authError').classList.remove('show'); }
 function friendlyError(code) {
@@ -1878,22 +1901,77 @@ function changePassword() {
     currentUser.updatePassword(np).then(()=>{msg.style.cssText='display:block;font-size:12px;font-weight:600;color:#166534';msg.textContent='✓ Password updated!';document.getElementById('newPass').value='';document.getElementById('newPassConfirm').value='';}).catch(e=>{msg.style.cssText='display:block;font-size:12px;font-weight:600;color:#991b1b';msg.textContent=friendlyError(e.code);});
 }
 
-auth.onAuthStateChanged(user => {
+auth.onAuthStateChanged(function(user) {
     currentUser = user;
     if (user) {
-        document.getElementById('authScreen').style.display = 'none';
-        document.getElementById('appScreen').classList.add('visible');
-        document.getElementById('navUser').textContent = user.displayName || user.email;
-        initDefaults();
-        loadLeads();
-        loadAdSpend();
-        loadReviewBonuses();
-        loadGoals();
-        loadSettings();
-        loadHiringCandidates();
-        loadTodos();
-        loadLostClients();
+        // If this is the admin email, auto-correct ADMIN_UID in case it was wrong
+        if (user.email === ADMIN_EMAIL) {
+            ADMIN_UID = user.uid;
+        }
+
+        // Load team profile to check permissions and active status
+        db.ref('team/'+user.uid).once('value').then(function(snap) {
+            currentTeamProfile = snap.val();
+
+            // Admin by email or UID — always allowed, bootstrap profile if missing
+            const isMainAdmin = (user.email === ADMIN_EMAIL || user.uid === ADMIN_UID);
+            if (isMainAdmin && !currentTeamProfile) {
+                currentTeamProfile = { name: user.displayName || 'Admin', email: user.email, role: 'admin', active: true, createdAt: new Date().toISOString().slice(0,10), allowedTabs: [] };
+                db.ref('team/'+user.uid).set(currentTeamProfile);
+            }
+
+            // If account is deactivated → deny
+            if (currentTeamProfile && currentTeamProfile.active === false) {
+                auth.signOut();
+                showErr('Your account is deactivated. Contact your admin.');
+                return;
+            }
+
+            // If no profile and not an admin → deny
+            if (!currentTeamProfile) {
+                auth.signOut();
+                showErr('Account not found in team. Contact your admin.');
+                return;
+            }
+
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('appScreen').classList.add('visible');
+            document.getElementById('navUser').textContent = currentTeamProfile.name || user.displayName || user.email;
+
+            renderSidebarForUser();
+            initDefaults();
+            loadLeads();
+            loadAdSpend();
+            loadReviewBonuses();
+            loadGoals();
+            loadSettings();
+            loadHiringCandidates();
+            loadTodos();
+            loadLostClients();
+
+            // Navigate to first allowed section
+            const startSec = isAdmin() ? 'dashboard' : ((currentTeamProfile.allowedTabs && currentTeamProfile.allowedTabs[0]) || 'todo');
+            showSection(startSec);
+        }).catch(function(err) {
+            console.error('Team load error:', err);
+            // If Firebase read fails (e.g. rules not yet set), still let admin in
+            if (user.email === ADMIN_EMAIL || user.uid === ADMIN_UID) {
+                currentTeamProfile = { role: 'admin', active: true, allowedTabs: [] };
+                document.getElementById('authScreen').style.display = 'none';
+                document.getElementById('appScreen').classList.add('visible');
+                document.getElementById('navUser').textContent = user.displayName || user.email;
+                renderSidebarForUser();
+                initDefaults();
+                loadLeads(); loadAdSpend(); loadReviewBonuses(); loadGoals();
+                loadSettings(); loadHiringCandidates(); loadTodos(); loadLostClients();
+                showSection('dashboard');
+            } else {
+                auth.signOut();
+                showErr('Login error. Try again.');
+            }
+        });
     } else {
+        currentTeamProfile = null;
         document.getElementById('authScreen').style.display = 'flex';
         document.getElementById('appScreen').classList.remove('visible');
         dbRefs.forEach(r => r.off());
@@ -1901,6 +1979,67 @@ auth.onAuthStateChanged(user => {
         leads = []; adSpend = {}; reviewBonuses = []; weeklyGoals = {}; hiringCandidates = []; todos = []; lostClients = {};
     }
 });
+
+// ===== TEAM / PERMISSIONS =====
+const TAB_AREAS = {
+    dashboard:'vendas', leads:'vendas', analysis:'vendas', platforms:'vendas', commissions:'vendas', commercial:'vendas',
+    clients:'operacoes', reviews:'operacoes',
+    hiring:'hiring',
+    todo:'all', team:'admin', goals:'admin', settings:'admin', entry:'admin'
+};
+const AREA_TABS = {
+    vendas:    ['dashboard','leads','analysis','platforms','commissions','commercial'],
+    operacoes: ['clients','reviews'],
+    hiring:    ['hiring']
+};
+
+function isAdmin() {
+    if (!currentUser) return false;
+    if (currentUser.email === ADMIN_EMAIL) return true;
+    if (currentUser.uid === ADMIN_UID) return true;
+    if (currentTeamProfile && currentTeamProfile.role === 'admin') return true;
+    return false;
+}
+
+function canAccessTab(tab) {
+    if (!currentUser) return false;
+    if (isAdmin()) return true;
+    if (!currentTeamProfile || currentTeamProfile.active === false) return false;
+    if (tab === 'todo') return true;
+    return !!(currentTeamProfile.allowedTabs && currentTeamProfile.allowedTabs.includes(tab));
+}
+
+function renderSidebarForUser() {
+    const admin = isAdmin();
+    // Admin-only tabs
+    ['tab-goals','tab-settings','tab-team'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = admin ? '' : 'none';
+    });
+    // Add Lead button — admin only
+    const cta = document.getElementById('tab-entry');
+    if (cta) cta.style.display = admin ? '' : 'none';
+    if (admin) return; // admin sees all other tabs
+    // Members: show only allowed tabs
+    const allowed = (currentTeamProfile && currentTeamProfile.allowedTabs) || [];
+    ['dashboard','leads','analysis','platforms','commissions','commercial','clients','reviews','hiring','todo'].forEach(sec => {
+        const el = document.getElementById('tab-'+sec);
+        if (!el) return;
+        el.style.display = (sec === 'todo' || allowed.includes(sec)) ? '' : 'none';
+    });
+}
+
+// ===== AUTH HELPERS =====
+function forgotPassword() {
+    const email = document.getElementById('loginEmail').value.trim();
+    hideErr();
+    const msgEl = document.getElementById('authMsg');
+    if (msgEl) { msgEl.classList.remove('show'); }
+    if (!email) { showErr('Enter your email above first.'); return; }
+    auth.sendPasswordResetEmail(email).then(function() {
+        if (msgEl) { msgEl.textContent = '✓ Password reset email sent! Check your inbox.'; msgEl.classList.add('show'); }
+    }).catch(function(e) { showErr(friendlyError(e.code)); });
+}
 
 function initDefaults() {
     document.getElementById('leadDate').valueAsDate = new Date();
@@ -1928,7 +2067,8 @@ function initDefaults() {
 }
 
 // ===== FIREBASE DATA =====
-function uref(path) { return db.ref(`users/${currentUser.uid}/${path}`); }
+// All data lives under the admin UID path — same path the Google Apps Script writes to
+function uref(path) { return db.ref('users/'+ADMIN_UID+'/'+path); }
 function setSyncStatus(s) {
     const el = document.getElementById('syncStatus');
     el.className = 'sync-pill ' + s;
@@ -1938,7 +2078,11 @@ function loadLeads() {
     setSyncStatus('syncing');
     const lr = uref('leads');
     lr.on('value', snap => {
-        leads = snap.val() ? Object.values(snap.val()) : [];
+        const raw = snap.val() ? Object.values(snap.val()) : [];
+        // Deduplicate by id (fixes mixed array+key format from past saves)
+        const seen = new Set();
+        leads = raw.filter(l => { if (!l || l.id === undefined || seen.has(String(l.id))) return false; seen.add(String(l.id)); return true; });
+        if (leads.length !== raw.length) saveLeads(); // auto-clean Firebase if duplicates found
         renderAll();
         setSyncStatus('synced');
     }, () => setSyncStatus('error'));
@@ -1992,9 +2136,10 @@ function closeMobileMenu() {
 }
 
 function showSection(sec) {
+    if (!canAccessTab(sec)) return; // block unauthorized sections
     closeMobileMenu();
     currentSection = sec;
-    const sections = ['dashboard','leads','followup','analysis','platforms','commissions','reviews','commercial','clients','goals','hiring','todo','settings','entry'];
+    const sections = ['dashboard','leads','followup','analysis','platforms','commissions','reviews','commercial','clients','goals','hiring','todo','settings','entry','team'];
     sections.forEach(s => {
         const el = document.getElementById('sec-'+s);
         if (el) el.style.display = s===sec ? 'block' : 'none';
@@ -2016,6 +2161,7 @@ function showSection(sec) {
     if (sec==='hiring')      renderHiringList();
     if (sec==='todo')        renderTodoSection();
     if (sec==='settings')    renderSettings();
+    if (sec==='team')        renderTeamSection();
 }
 
 function renderAll() {
@@ -2275,7 +2421,11 @@ function getLeadStage(l) {
 }
 
 function renderLeadsPipeline() {
-    const container = document.getElementById('leadsViewPipeline');
+    renderLeadsPipelineBoard();
+}
+
+function renderLeadsPipelineBoard() {
+    const container = document.getElementById('pipelineBoardContainer');
     if (!container) return;
     const timeSince = (dateStr) => {
         if (!dateStr) return '';
@@ -2284,7 +2434,7 @@ function renderLeadsPipeline() {
         if (diff === 1) return '1d ago';
         return diff + 'd ago';
     };
-    const pipelineSearch = (document.getElementById('pipelineSearch')?.value || '').toLowerCase();
+    const pipelineSearch = pipelineSearchTerm;
     const groups = {};
     pipelineStages.forEach(s => { groups[s.key] = []; });
     leads.forEach(l => {
@@ -2293,12 +2443,7 @@ function renderLeadsPipeline() {
         if (groups[s]) groups[s].push(l);
         else groups['new'].push(l);
     });
-    let html = '<div style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
-        '<button class="btn btn-primary" style="font-size:12px;padding:8px 16px" onclick="showSection(\'entry\')">+ New Lead</button>' +
-        '<div class="search-wrap" style="max-width:240px"><span class="search-icon">🔍</span>' +
-        '<input type="text" class="search-input" id="pipelineSearch" placeholder="Search by name…" oninput="renderLeadsPipeline()">' +
-        '</div></div>';
-    html += '<div class="leads-pipeline" id="pipelineBoard">';
+    let html = '<div class="leads-pipeline" id="pipelineBoard">';
     pipelineStages.forEach(stage => {
         const cards = groups[stage.key] || [];
         html += '<div class="pipeline-col" id="pcol-'+stage.key+'" ondragover="pipelineDragOver(event,\''+stage.key+'\')" ondragleave="pipelineDragLeave(event)" ondrop="pipelineDrop(event,\''+stage.key+'\')">';
@@ -2338,9 +2483,6 @@ function renderLeadsPipeline() {
     });
     html += '</div>';
     container.innerHTML = html;
-    // Restore search value and focus after re-render
-    const searchEl = document.getElementById('pipelineSearch');
-    if (searchEl && pipelineSearch) { searchEl.value = pipelineSearch; searchEl.focus(); const len = pipelineSearch.length; searchEl.setSelectionRange(len,len); }
 }
 
 let _dragLeadId = null;
@@ -2440,10 +2582,20 @@ function getLeadFuStep(l) {
 }
 
 function renderLeadsCadence() {
-    const container = document.getElementById('leadsViewFollowup');
+    renderLeadsCadenceBoard();
+    updateLeadsFuBadge();
+}
+
+function renderLeadsCadenceBoard() {
+    const container = document.getElementById('followupBoardContainer');
     if (!container) return;
     const todayStr2 = new Date().toISOString().slice(0, 10);
-    const pool = leads.filter(l => l.followUp === 'yes' || l.followUp === 'maybe' || (l.followUpStep !== undefined && l.followUpStep !== null));
+    const fuSearch = followupSearchTerm;
+    const pool = leads.filter(l => {
+        if (!(l.followUp === 'yes' || l.followUp === 'maybe' || (l.followUpStep !== undefined && l.followUpStep !== null))) return false;
+        if (fuSearch && !(l.name||'').toLowerCase().includes(fuSearch)) return false;
+        return true;
+    });
     const groups = {};
     fuSteps.forEach((_, i) => { groups[i] = []; });
     pool.forEach(l => {
@@ -2476,7 +2628,6 @@ function renderLeadsCadence() {
     });
     html += '</div>';
     container.innerHTML = html;
-    updateLeadsFuBadge();
 }
 
 function advanceFuStep(id) {
@@ -3301,7 +3452,7 @@ function getGoalsKey() {
 function loadGoals(key) {
     const k = key || getGoalsKey();
     goalsWeekKey = k;
-    db.ref('users/'+currentUser.uid+'/weeklyGoals/'+k).once('value', snap => {
+    db.ref('users/'+ADMIN_UID+'/weeklyGoals/'+k).once('value', snap => {
         weeklyGoals = snap.val() || {};
         if (currentSection==='goals') renderGoals();
     });
@@ -3313,7 +3464,7 @@ function saveGoals() {
         const el = document.getElementById('goal-'+g.id);
         if (el) weeklyGoals[g.id] = el.checked;
     });
-    db.ref('users/'+currentUser.uid+'/weeklyGoals/'+key).set(weeklyGoals)
+    db.ref('users/'+ADMIN_UID+'/weeklyGoals/'+key).set(weeklyGoals)
       .then(()=>showToast('Goals saved! ✓'))
       .catch(e=>alert('Save failed: '+e.message));
 }
@@ -3322,7 +3473,7 @@ function resetGoals() {
     if (!confirm('Reset all checkboxes for this period?')) return;
     const key = getGoalsKey();
     weeklyGoals = {};
-    db.ref('users/'+currentUser.uid+'/weeklyGoals/'+key).remove();
+    db.ref('users/'+ADMIN_UID+'/weeklyGoals/'+key).remove();
     renderGoals();
 }
 
@@ -3881,11 +4032,11 @@ function showImportResult(type,msg){
 }
 
 function saveTodoCheck(key, val) {
-    db.ref('users/'+currentUser.uid+'/weeklyGoals/'+getGoalsKey()+'/'+key).set(val);
+    db.ref('users/'+ADMIN_UID+'/weeklyGoals/'+getGoalsKey()+'/'+key).set(val);
 }
 
 function saveGoalCheck(goalId, val) {
-    db.ref('users/'+currentUser.uid+'/weeklyGoals/'+getGoalsKey()+'/'+goalId).set(val);
+    db.ref('users/'+ADMIN_UID+'/weeklyGoals/'+getGoalsKey()+'/'+goalId).set(val);
 }
 
 // ===== SETTINGS / APP CONFIG =====
@@ -3901,7 +4052,7 @@ function switchSettingsTab(tab) {
 }
 
 function loadSettings() {
-    db.ref('users/'+currentUser.uid+'/settings').once('value', snap => {
+    db.ref('users/'+ADMIN_UID+'/settings').once('value', snap => {
         const s = snap.val();
         if (s) {
             appSettings.monthlyGoals = Object.assign({ revenueTarget:0, recurringTarget:0, bookingsTarget:0, conversionTarget:0, customGoals:[] }, s.monthlyGoals||{});
@@ -3926,13 +4077,13 @@ function saveSettings() {
     if (rec) appSettings.monthlyGoals.recurringTarget  = parseFloat(rec.value)||0;
     if (bkd) appSettings.monthlyGoals.bookingsTarget   = parseInt(bkd.value)||0;
     if (cnv) appSettings.monthlyGoals.conversionTarget = parseFloat(cnv.value)||0;
-    db.ref('users/'+currentUser.uid+'/settings').set(appSettings)
+    db.ref('users/'+ADMIN_UID+'/settings').set(appSettings)
       .then(()=>showToast('Settings saved!'))
       .catch(e=>alert('Save failed: '+e.message));
 }
 
 function saveAllSettings(msg) {
-    db.ref('users/'+currentUser.uid+'/settings').set(appSettings)
+    db.ref('users/'+ADMIN_UID+'/settings').set(appSettings)
       .then(()=>{ recomputeDynamicConstants(); showToast(msg||'Settings saved!'); })
       .catch(e=>alert('Save failed: '+e.message));
 }
@@ -5070,6 +5221,13 @@ function confirmMarkLost(id, name, freq, phone, email, platform) {
 function restoreClient(id) {
     if (!confirm('Restore this client?')) return;
     uref('lostClients/'+id).remove().catch(function(e) { alert('Error: '+e.message); });
+}
+
+// ===== TEAM SECTION (placeholder — full UI in next session) =====
+function renderTeamSection() {
+    if (!isAdmin()) return;
+    document.getElementById('teamContent').innerHTML =
+        '<div style="color:var(--text-mid);font-size:14px;padding:20px 0">Team management coming soon. Use the Firebase Console to manage users for now.</div>';
 }
 </script>
 </body>
