@@ -1126,6 +1126,11 @@
                     <button class="btn btn-secondary" onclick="auth.sendPasswordResetEmail(currentUser.email).then(()=>showToast('Reset email sent!'))">Send Reset Email</button>
                 </div>
             </div>
+            <div class="form-card" style="border-color:#fca5a5">
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#991b1b;margin-bottom:10px">Danger Zone</div>
+                <div style="font-size:12px;color:var(--text-light);margin-bottom:12px">Permanently delete your account. This action cannot be undone.</div>
+                <button class="btn" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5" onclick="deleteMyAccount()">Delete My Account</button>
+            </div>
         </div>
     </div>
 
@@ -1699,11 +1704,27 @@
                 <span class="modal-title">My Account</span>
                 <button class="modal-close" onclick="closeAccount()">✕</button>
             </div>
-            <div class="modal-body" style="display:flex;flex-direction:column;gap:20px">
+            <div class="modal-body" style="display:flex;flex-direction:column;gap:16px">
                 <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--soft)">
                     <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--text-light);margin-bottom:6px">Logged in as</div>
                     <div id="accountEmail" style="font-size:15px;font-weight:700;color:var(--navy)"></div>
                     <div id="accountName" style="font-size:13px;color:var(--text-light);margin-top:2px"></div>
+                </div>
+                <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--soft)">
+                    <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--text-light);margin-bottom:10px">Change Name</div>
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                        <input type="text" class="form-input" id="modalNewName" placeholder="Your name">
+                        <button onclick="modalChangeName()" style="padding:10px;background:var(--navy);color:white;border:none;border-radius:10px;font-family:'Outfit',sans-serif;font-weight:800;font-size:12px;cursor:pointer">Update Name</button>
+                        <div id="modalNameMsg" style="font-size:12px;font-weight:600;display:none"></div>
+                    </div>
+                </div>
+                <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--soft)">
+                    <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--text-light);margin-bottom:10px">Change Email</div>
+                    <div style="display:flex;flex-direction:column;gap:8px">
+                        <input type="email" class="form-input" id="modalNewEmail" placeholder="new@email.com">
+                        <button onclick="modalChangeEmail()" style="padding:10px;background:var(--navy);color:white;border:none;border-radius:10px;font-family:'Outfit',sans-serif;font-weight:800;font-size:12px;cursor:pointer">Update Email</button>
+                        <div id="modalEmailMsg" style="font-size:12px;font-weight:600;display:none"></div>
+                    </div>
                 </div>
                 <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--soft)">
                     <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--text-light);margin-bottom:10px">Password Reset</div>
@@ -1719,7 +1740,10 @@
                         <div id="passMsg" style="font-size:12px;font-weight:600;display:none"></div>
                     </div>
                 </div>
-                <button onclick="logout()" style="padding:12px;background:#fee2e2;color:#991b1b;border:2px solid #fca5a5;border-radius:12px;font-family:'Outfit',sans-serif;font-weight:800;font-size:13px;cursor:pointer">Sign Out</button>
+                <div style="display:flex;gap:10px">
+                    <button onclick="logout()" style="flex:1;padding:12px;background:#fee2e2;color:#991b1b;border:2px solid #fca5a5;border-radius:12px;font-family:'Outfit',sans-serif;font-weight:800;font-size:13px;cursor:pointer">Sign Out</button>
+                    <button onclick="deleteMyAccount()" style="padding:12px 16px;background:#991b1b;color:#fff;border:2px solid #991b1b;border-radius:12px;font-family:'Outfit',sans-serif;font-weight:800;font-size:13px;cursor:pointer">Delete Account</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1913,13 +1937,70 @@ function logout() { auth.signOut(); }
 function openAccount() {
     document.getElementById('accountOverlay').classList.add('open');
     document.getElementById('accountEmail').textContent = currentUser.email;
-    document.getElementById('accountName').textContent  = currentUser.displayName||'';
+    document.getElementById('accountName').textContent  = (currentTeamProfile && currentTeamProfile.name) || currentUser.displayName || '';
     document.getElementById('resetMsg').style.display   = 'none';
     document.getElementById('passMsg').style.display    = 'none';
     document.getElementById('newPass').value='';
     document.getElementById('newPassConfirm').value='';
+    const mnn = document.getElementById('modalNewName');
+    if (mnn) { mnn.value=''; mnn.placeholder=(currentTeamProfile&&currentTeamProfile.name)||currentUser.displayName||'Your name'; }
+    const mne = document.getElementById('modalNewEmail');
+    if (mne) { mne.value=''; }
+    const mnm = document.getElementById('modalNameMsg'); if (mnm) mnm.style.display='none';
+    const mem = document.getElementById('modalEmailMsg'); if (mem) mem.style.display='none';
 }
 function closeAccount() { document.getElementById('accountOverlay').classList.remove('open'); }
+function modalChangeName() {
+    const name = (document.getElementById('modalNewName').value||'').trim();
+    const msg  = document.getElementById('modalNameMsg');
+    msg.style.display='block';
+    if (!name) { msg.style.color='#991b1b'; msg.textContent='Enter a name.'; return; }
+    currentUser.updateProfile({ displayName: name }).then(function() {
+        return db.ref('team/'+currentUser.uid).update({ name: name });
+    }).then(function() {
+        if (currentTeamProfile) currentTeamProfile.name = name;
+        document.getElementById('accountName').textContent = name;
+        document.getElementById('navUser').textContent = name;
+        msg.style.color='#166534'; msg.textContent='✓ Name updated!';
+        document.getElementById('modalNewName').value='';
+        showToast('Name updated!');
+    }).catch(function(e){ msg.style.color='#991b1b'; msg.textContent=friendlyError(e.code); });
+}
+function modalChangeEmail() {
+    const email = (document.getElementById('modalNewEmail').value||'').trim();
+    const msg   = document.getElementById('modalEmailMsg');
+    msg.style.display='block';
+    if (!email) { msg.style.color='#991b1b'; msg.textContent='Enter a new email.'; return; }
+    currentUser.updateEmail(email).then(function() {
+        return db.ref('team/'+currentUser.uid).update({ email: email });
+    }).then(function() {
+        if (currentTeamProfile) currentTeamProfile.email = email;
+        document.getElementById('accountEmail').textContent = email;
+        msg.style.color='#166534'; msg.textContent='✓ Email updated!';
+        document.getElementById('modalNewEmail').value='';
+        showToast('Email updated!');
+    }).catch(function(e){ msg.style.color='#991b1b'; msg.textContent=friendlyError(e.code); });
+}
+
+function deleteMyAccount() {
+    if (!currentUser) return;
+    const isMain = currentUser.email === ADMIN_EMAIL || currentUser.uid === ADMIN_UID;
+    if (isMain) { alert('The main admin account cannot be deleted here.'); return; }
+    if (!confirm('Delete your account permanently?\n\nThis will remove your team profile. Your leads and data remain in the system.\n\nThis cannot be undone.')) return;
+    const uid = currentUser.uid;
+    // Remove team profile then delete auth account
+    db.ref('team/'+uid).remove().then(function() {
+        return currentUser.delete();
+    }).then(function() {
+        showToast('Account deleted.');
+    }).catch(function(e) {
+        if (e.code === 'auth/requires-recent-login') {
+            alert('For security, please sign out and sign back in, then try deleting again.');
+        } else {
+            alert('Error: ' + (e.message || e.code));
+        }
+    });
+}
 function sendReset() { auth.sendPasswordResetEmail(currentUser.email).then(()=>{document.getElementById('resetMsg').style.display='block';}).catch(e=>alert(friendlyError(e.code))); }
 function changePassword() {
     const np=document.getElementById('newPass').value, npc=document.getElementById('newPassConfirm').value;
@@ -2754,11 +2835,8 @@ function setLeadsQuickFilter(f) {
 
 function getFilteredLeads() {
     let pool = [...leads];
-    // Members see only their own leads
-    if (!isAdmin() && currentTeamProfile && currentTeamProfile.name) {
-        const myName = currentTeamProfile.name.toLowerCase();
-        pool = pool.filter(l => l.bookedBy === myName);
-    }
+    // Members see all leads in the leads table (analysis/dashboard show all)
+    // bookedBy filtering is done per-section (commissions only)
     if (leadsDateFilter !== 'all') {
         const range = getDateRange(leadsDateFilter);
         if (range) pool = pool.filter(l => l.date && l.date >= range.start && l.date <= range.end);
@@ -3379,7 +3457,7 @@ function saveLead() {
         });
     }
     clearLeadForm();
-    if (status==='booked'&&lead.bookedBy==='gabi') showToast('Commission added for '+name+'! 💰');
+    if (status==='booked'&&lead.bookedBy) showToast('Commission added for '+name+'! 💰');
     else showToast('Lead saved! ✓');
 }
 function clearLeadForm() {
@@ -4076,7 +4154,7 @@ function handleCsvImport(event) {
             if(!name||!date){skipped++;continue;}
             const platform=validPlatforms.includes(get('platform'))?get('platform'):'thumbtack';
             const status=validStatuses.includes(get('status'))?get('status'):'no_response';
-            const bookedBy=['gabi','parker'].includes(get('bookedby'))?get('bookedby'):'';
+            const bookedBy=get('bookedby')||'';
             const cleaningType=validTypes.includes(get('cleaningtype'))?get('cleaningtype'):'regular';
             const grossValue=parseFloat(get('grossvalue'))||0;
             const netValue=parseFloat(get('netvalue'))||0;
