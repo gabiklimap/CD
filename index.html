@@ -909,21 +909,10 @@
         </div>
         <div class="section-header" style="margin-top:16px">
             <div class="page-title">Daily Tasks</div>
-            <div style="font-size:13px;color:var(--text-light);font-weight:600">Resets every day at midnight (Chicago time)</div>
+            <div id="dailyTasksDateDisplay" style="font-size:13px;color:var(--text-light);font-weight:600"></div>
         </div>
-        <div id="dailyTasksList"></div>
-        <div id="dailyTasksAdminAdd" style="display:none;margin-top:20px">
-            <div class="form-card">
-                <div class="form-section-title" style="margin-bottom:12px">Add Daily Task Definition</div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-                    <input type="text" class="form-input" id="newDailyTaskText" placeholder="Daily task description…" style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter')addDailyTaskDef()">
-                    <select class="form-select" id="newDailyTaskPerson" style="min-width:140px">
-                        <option value="all">Everyone</option>
-                    </select>
-                    <button class="btn btn-primary" onclick="addDailyTaskDef()">+ Add</button>
-                </div>
-            </div>
-        </div>
+        <div id="dailyPersonTabs" class="todo-person-tabs" style="margin-bottom:16px"></div>
+        <div id="dailyTasksBody"></div>
     </div>
 
     <!-- ===== SETTINGS ===== -->
@@ -1105,9 +1094,9 @@
             </div>
             <div id="adminMigrateSection" style="display:none;margin-top:16px;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;max-width:500px">
                 <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-mid);margin-bottom:10px">Admin Utilities</div>
-                <div style="font-size:13px;color:var(--text-mid);margin-bottom:10px">Reassign all leads booked by "parker" to "gabi lima"</div>
+                <div style="font-size:13px;color:var(--text-mid);margin-bottom:10px">Rename "gabi" → "gabi lima" and "parker" → "parker jeppson" on all leads</div>
                 <div id="migrateMsg" style="font-size:12px;font-weight:600;display:none;margin-bottom:8px"></div>
-                <button class="btn btn-primary" onclick="migrateParkerToGabi()" style="font-size:12px">Transfer Parker → Gabi Lima</button>
+                <button class="btn btn-primary" onclick="migrateCommissions()" style="font-size:12px">Migrate Commission Names</button>
             </div>
         </div>
     </div>
@@ -1980,9 +1969,9 @@ function deleteMyAccount() {
         }
     });
 }
-function migrateParkerToGabi() {
+function migrateCommissions() {
     if (!isAdmin()) return;
-    if (!confirm('This will reassign ALL leads with bookedBy="parker" to "gabi lima". This cannot be undone. Continue?')) return;
+    if (!confirm('This will:\n• Rename bookedBy="gabi" → "gabi lima"\n• Rename bookedBy="parker" → "parker jeppson"\n\nThis cannot be undone. Continue?')) return;
     const msg = document.getElementById('migrateMsg');
     if (msg) { msg.style.display='block'; msg.style.color='var(--text-mid)'; msg.textContent='Migrating…'; }
     uref('leads').once('value').then(function(snap) {
@@ -1990,17 +1979,17 @@ function migrateParkerToGabi() {
         const updates = {};
         let count = 0;
         Object.keys(val).forEach(function(k) {
-            if (val[k] && val[k].bookedBy === 'parker') {
-                updates['leads/'+k+'/bookedBy'] = 'gabi lima';
-                count++;
-            }
+            if (!val[k]) return;
+            const by = (val[k].bookedBy||'').toLowerCase().trim();
+            if (by === 'gabi') { updates['leads/'+k+'/bookedBy'] = 'gabi lima'; count++; }
+            else if (by === 'parker') { updates['leads/'+k+'/bookedBy'] = 'parker jeppson'; count++; }
         });
         if (!count) {
-            if (msg) { msg.style.color='#166534'; msg.textContent='No leads found with bookedBy="parker".'; }
+            if (msg) { msg.style.color='#166534'; msg.textContent='No leads found to migrate (gabi/parker).'; }
             return;
         }
         return uref('').update(updates).then(function() {
-            if (msg) { msg.style.color='#166534'; msg.textContent='✓ Migrated '+count+' lead(s): parker → gabi lima.'; }
+            if (msg) { msg.style.color='#166534'; msg.textContent='✓ Migrated '+count+' lead(s).'; }
             showToast('Migrated '+count+' leads!');
             loadLeads();
         });
@@ -2064,9 +2053,10 @@ auth.onAuthStateChanged(function(user) {
             document.getElementById('navUser').textContent = currentTeamProfile.name || user.displayName || user.email;
 
             renderSidebarForUser();
-            // Set todo person for members
+            // Set todo/daily person for members
             if (!isAdmin() && currentTeamProfile && currentTeamProfile.name) {
                 currentTodoPerson = currentTeamProfile.name.toLowerCase();
+                currentDailyPerson = currentTeamProfile.name.toLowerCase();
             }
             populateCommissionFilter();
             // Load team members so booked-by select is populated correctly
@@ -2118,7 +2108,7 @@ const TAB_AREAS = {
     dashboard:'vendas', leads:'vendas', analysis:'vendas', platforms:'vendas', commissions:'vendas', commercial:'vendas',
     clients:'operacoes', reviews:'operacoes',
     hiring:'hiring',
-    todo:'all', team:'admin', goals:'admin', settings:'admin', entry:'admin', goalstodo:'all'
+    todo:'all', dailytasks:'all', team:'admin', goals:'all', settings:'admin', entry:'admin', goalstodo:'all'
 };
 const AREA_TABS = {
     vendas:    ['dashboard','leads','analysis','platforms','commissions','commercial'],
@@ -2401,7 +2391,7 @@ function renderDashboard() {
         { label:'Conv. (of resp.)',value:conv,      color:'#4ecdc4' },
         ...(complaints.length>0?[{ label:'Complaint', value:complaints.length, color:'#9d174d', sub:complaintAmt>0?'$'+complaintAmt.toFixed(2)+' refunded':'' }]:[]),
         ...(refunded>0?[{ label:'Refunded', value:refunded, color:'#64748b' }]:[]),
-        { label:((currentTeamProfile&&currentTeamProfile.name)||'My')+"'s Commission", value:'$'+commTotal.toFixed(2), color:'#f59e0b', sub: commPending>0?'$'+commPending.toFixed(2)+' pending':'' },
+        { label: isAdmin() ? "Team's Commissions" : ((currentTeamProfile&&currentTeamProfile.name)||'My')+"'s Commissions", value:'$'+commTotal.toFixed(2), color:'#f59e0b', sub: commPending>0?'$'+commPending.toFixed(2)+' pending':'' },
     ];
     document.getElementById('dashStatGrid').innerHTML = cards.map(c=>
         '<div class="stat-card"><div class="stat-card-label">'+c.label+'</div><div class="stat-card-value" style="font-size:'+(String(c.value).length>5?'24px':'38px')+';color:'+c.color+'">'+c.value+'</div>'+(c.sub?'<div class="stat-card-sub">'+c.sub+'</div>':'')+'</div>'
@@ -3997,63 +3987,120 @@ function loadDailyTaskDefs() {
     });
 }
 
+let currentDailyPerson = '';
+
 function renderDailyTasksSection() {
     if (!currentUser) return;
-    const container = document.getElementById('dailyTasksList');
-    if (!container) return;
-    const adminAddEl = document.getElementById('dailyTasksAdminAdd');
-    if (adminAddEl) adminAddEl.style.display = isAdmin() ? '' : 'none';
-
-    // Populate person selector for admin
-    if (isAdmin()) {
-        const sel = document.getElementById('newDailyTaskPerson');
-        if (sel) {
-            const current = sel.value || 'all';
-            while (sel.options.length > 1) sel.remove(1);
-            getActivePeople().forEach(function(p) {
-                const opt = document.createElement('option');
-                opt.value = p;
-                opt.textContent = getDisplayName(p);
-                sel.add(opt);
-            });
-            sel.value = current;
+    const dateDisp = document.getElementById('dailyTasksDateDisplay');
+    const todayKey = getTodayKeyChicago();
+    if (dateDisp) {
+        const d = new Date(todayKey+'T12:00:00');
+        dateDisp.textContent = d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+    }
+    // Set default person
+    if (!currentDailyPerson) {
+        if (isAdmin()) {
+            const people = getActivePeople();
+            if (people.size > 0) currentDailyPerson = [...people][0];
+        } else {
+            currentDailyPerson = currentTeamProfile ? currentTeamProfile.name.toLowerCase() : '';
         }
     }
-
-    const personKey = (currentTeamProfile && currentTeamProfile.name ? currentTeamProfile.name.toLowerCase() : currentUser.uid);
-    const today = getTodayKeyChicago();
-
-    // Filter tasks for this user: tasks assigned to 'all' or to this person specifically
-    const myTasks = dailyTaskDefs.filter(function(t) {
-        return !t.person || t.person === 'all' || t.person === personKey;
-    });
-
-    if (!myTasks.length) {
-        container.innerHTML = '<div class="table-card" style="padding:24px"><p style="font-size:13px;color:var(--text-light);margin:0">No daily tasks defined yet.'+(isAdmin()?' Add tasks below.':'')+'</p></div>';
-        return;
-    }
-
-    container.innerHTML = '<div style="color:var(--text-light);font-size:13px;padding:12px 0">Loading…</div>';
-    uref('dailyChecks/'+personKey+'/'+today).once('value').then(function(snap) {
-        const checks = snap.val() || {};
-        let html = '<div class="table-card" style="padding:20px">';
-        html += '<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-mid);margin-bottom:14px">Today — '+today+'</div>';
-        myTasks.forEach(function(task) {
-            const checked = !!checks[task.id];
-            const assignedLabel = task.person && task.person !== 'all' ? ' <span style="font-size:10px;color:var(--text-light);font-weight:500">for '+getDisplayName(task.person)+'</span>' : '';
-            html += '<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)">'
-                +'<input type="checkbox" id="dtask-'+task.id+'" '+(checked?'checked':'')+' onchange="toggleDailyCheck(\''+task.id+'\',this.checked,\''+personKey+'\',\''+today+'\')" style="width:20px;height:20px;cursor:pointer;accent-color:#4ecdc4;flex-shrink:0">'
-                +'<label for="dtask-'+task.id+'" style="font-size:13px;font-weight:600;color:'+(checked?'var(--text-light)':'var(--text-dark)')+';text-decoration:'+(checked?'line-through':'none')+';cursor:pointer;flex:1">'+esc(task.text)+assignedLabel+'</label>'
-                +(isAdmin() ? '<button onclick="deleteDailyTaskDef(\''+task.id+'\')" style="background:none;border:none;cursor:pointer;color:#ef4444;font-size:16px;padding:0 4px;line-height:1" title="Delete task">✕</button>' : '')
-                +'</div>';
-        });
-        html += '</div>';
-        container.innerHTML = html;
-    });
+    renderDailyPersonTabs();
+    renderDailyTasksList();
 }
 
-function toggleDailyCheck(taskId, checked, personKey, today) {
-    uref('dailyChecks/'+personKey+'/'+today+'/'+taskId).set(checked);
+function renderDailyPersonTabs() {
+    const container = document.getElementById('dailyPersonTabs');
+    if (!container) return;
+    if (!isAdmin()) {
+        // Members see only their own name as a header, no tabs
+        const name = currentTeamProfile ? currentTeamProfile.name : '';
+        container.innerHTML = '<div style="font-size:13px;font-weight:700;color:var(--text-mid);padding:4px 0">' + esc(name) + '</div>';
+        return;
+    }
+    const people = getActivePeople();
+    let html = '';
+    people.forEach(function(p) {
+        const display = getDisplayName(p);
+        const active = p === currentDailyPerson;
+        html += '<button class="todo-person-tab' + (active ? ' active' : '') + '" onclick="selectDailyPerson(\'' + p.replace(/'/g,"\\'") + '\')">' + esc(display) + '</button>';
+    });
+    container.innerHTML = html;
+}
+
+function selectDailyPerson(personKey) {
+    currentDailyPerson = personKey;
+    renderDailyPersonTabs();
+    renderDailyTasksList();
+}
+
+function renderDailyTasksList() {
+    const body = document.getElementById('dailyTasksBody');
+    if (!body) return;
+    if (!currentDailyPerson) { body.innerHTML = ''; return; }
+    const todayKey = getTodayKeyChicago();
+    const myDefs = dailyTaskDefs.filter(function(t) {
+        return !t.person || t.person === 'all' || t.person === currentDailyPerson;
+    });
+
+    body.innerHTML = '<div style="color:var(--text-light);font-size:13px;padding:12px 0">Loading…</div>';
+    uref('dailyChecks/'+currentDailyPerson+'/'+todayKey).once('value').then(function(snap) {
+        const checks = snap.val() || {};
+        const doneCount = myDefs.filter(function(t){ return checks[t.id]; }).length;
+        let html = '';
+
+        if (myDefs.length > 0) {
+            const pct = Math.round(doneCount/myDefs.length*100);
+            html += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">'
+                + '<div style="font-size:13px;font-weight:700;color:var(--text-mid)">Progress: <span style="color:var(--teal)">' + doneCount + '/' + myDefs.length + '</span></div>'
+                + '<div style="flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:var(--teal);border-radius:4px;transition:width .3s"></div></div>'
+                + '</div>';
+        }
+
+        html += '<div class="table-card" style="padding:20px">';
+        if (!myDefs.length) {
+            html += '<p style="font-size:13px;color:var(--text-light);margin:0">No daily tasks' + (isAdmin() ? ' — add one below.' : ' assigned yet.') + '</p>';
+        }
+        myDefs.forEach(function(task) {
+            const isDone = !!checks[task.id];
+            html += '<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)">'
+                + '<input type="checkbox" id="dtask-'+task.id+'" '+(isDone?'checked':'')+' onchange="toggleDailyCheck(\''+task.id+'\',this.checked)" style="width:20px;height:20px;cursor:pointer;accent-color:#4ecdc4;flex-shrink:0">'
+                + '<label for="dtask-'+task.id+'" style="font-size:13px;font-weight:600;color:'+(isDone?'var(--text-light)':'var(--text-dark)')+';text-decoration:'+(isDone?'line-through':'none')+';cursor:pointer;flex:1">'+esc(task.text)+'</label>'
+                + (isAdmin() ? '<button onclick="deleteDailyTaskDef(\''+task.id+'\')" style="background:none;border:none;cursor:pointer;color:#ef4444;font-size:16px;padding:0 4px;line-height:1" title="Delete">✕</button>' : '')
+                + '</div>';
+        });
+        html += '</div>';
+
+        // Admin add form
+        if (isAdmin()) {
+            const activePeople = getActivePeople();
+            let personOptions = '<option value="all">Everyone</option>';
+            activePeople.forEach(function(p){
+                personOptions += '<option value="'+p+'">' + getDisplayName(p) + '</option>';
+            });
+            html += '<div class="form-card" style="margin-top:20px;max-width:520px">'
+                + '<div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-mid);margin-bottom:12px">Add Daily Task</div>'
+                + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">'
+                + '<div style="flex:1;min-width:180px"><label class="form-label">Task</label><input type="text" class="form-input" id="newDailyTaskText" placeholder="e.g. Check inbox" style="margin-top:4px" onkeydown="if(event.key===\'Enter\')addDailyTaskDef()"></div>'
+                + '<div><label class="form-label">For</label><select class="form-select" id="newDailyTaskPerson" style="margin-top:4px">'+personOptions+'</select></div>'
+                + '<button class="btn btn-primary" onclick="addDailyTaskDef()">+ Add</button>'
+                + '</div></div>';
+        }
+
+        body.innerHTML = html;
+    }).catch(function(){ body.innerHTML = '<div style="color:var(--muted)">Could not load daily tasks.</div>'; });
+}
+
+function toggleDailyCheck(taskId, checked) {
+    const personKey = currentDailyPerson || (currentTeamProfile ? currentTeamProfile.name.toLowerCase() : currentUser.uid);
+    const todayKey = getTodayKeyChicago();
+    const path = 'dailyChecks/'+personKey+'/'+todayKey+'/'+taskId;
+    if (checked) {
+        uref(path).set(true).catch(function(e){ showToast('Error: '+e.message); });
+    } else {
+        uref(path).remove().catch(function(e){ showToast('Error: '+e.message); });
+    }
 }
 
 function addDailyTaskDef() {
@@ -4361,7 +4408,7 @@ function loadSettings() {
             appSettings.weeklyGoalItems = s.weeklyGoalItems ? (Array.isArray(s.weeklyGoalItems) ? s.weeklyGoalItems : Object.values(s.weeklyGoalItems)) : [];
         }
         recomputeDynamicConstants();
-        if (currentSection==='goals') renderGoals();
+        if (currentSection==='goals') { renderGoals(); if (goalsViewMode==='company') renderMonthlyGoals(); }
         if (currentSection==='settings') renderSettings();
     });
 }
