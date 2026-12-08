@@ -915,8 +915,11 @@
         <div id="dailyTasksAdminAdd" style="display:none;margin-top:20px">
             <div class="form-card">
                 <div class="form-section-title" style="margin-bottom:12px">Add Daily Task Definition</div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
                     <input type="text" class="form-input" id="newDailyTaskText" placeholder="Daily task description…" style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter')addDailyTaskDef()">
+                    <select class="form-select" id="newDailyTaskPerson" style="min-width:140px">
+                        <option value="all">Everyone</option>
+                    </select>
                     <button class="btn btn-primary" onclick="addDailyTaskDef()">+ Add</button>
                 </div>
             </div>
@@ -1099,6 +1102,12 @@
                 <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#991b1b;margin-bottom:10px">Danger Zone</div>
                 <div style="font-size:12px;color:var(--text-light);margin-bottom:12px">Permanently delete your account. This action cannot be undone.</div>
                 <button class="btn" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5" onclick="deleteMyAccount()">Delete My Account</button>
+            </div>
+            <div id="adminMigrateSection" style="display:none;margin-top:16px;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;max-width:500px">
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-mid);margin-bottom:10px">Admin Utilities</div>
+                <div style="font-size:13px;color:var(--text-mid);margin-bottom:10px">Reassign all leads booked by "parker" to "gabi lima"</div>
+                <div id="migrateMsg" style="font-size:12px;font-weight:600;display:none;margin-bottom:8px"></div>
+                <button class="btn btn-primary" onclick="migrateParkerToGabi()" style="font-size:12px">Transfer Parker → Gabi Lima</button>
             </div>
         </div>
     </div>
@@ -1971,6 +1980,35 @@ function deleteMyAccount() {
         }
     });
 }
+function migrateParkerToGabi() {
+    if (!isAdmin()) return;
+    if (!confirm('This will reassign ALL leads with bookedBy="parker" to "gabi lima". This cannot be undone. Continue?')) return;
+    const msg = document.getElementById('migrateMsg');
+    if (msg) { msg.style.display='block'; msg.style.color='var(--text-mid)'; msg.textContent='Migrating…'; }
+    uref('leads').once('value').then(function(snap) {
+        const val = snap.val() || {};
+        const updates = {};
+        let count = 0;
+        Object.keys(val).forEach(function(k) {
+            if (val[k] && val[k].bookedBy === 'parker') {
+                updates['leads/'+k+'/bookedBy'] = 'gabi lima';
+                count++;
+            }
+        });
+        if (!count) {
+            if (msg) { msg.style.color='#166534'; msg.textContent='No leads found with bookedBy="parker".'; }
+            return;
+        }
+        return uref('').update(updates).then(function() {
+            if (msg) { msg.style.color='#166534'; msg.textContent='✓ Migrated '+count+' lead(s): parker → gabi lima.'; }
+            showToast('Migrated '+count+' leads!');
+            loadLeads();
+        });
+    }).catch(function(e) {
+        if (msg) { msg.style.color='#991b1b'; msg.textContent='Error: '+e.message; }
+    });
+}
+
 function sendReset() { auth.sendPasswordResetEmail(currentUser.email).then(()=>{document.getElementById('resetMsg').style.display='block';}).catch(e=>alert(friendlyError(e.code))); }
 function changePassword() {
     const np=document.getElementById('newPass').value, npc=document.getElementById('newPassConfirm').value;
@@ -2045,7 +2083,7 @@ auth.onAuthStateChanged(function(user) {
             loadDailyTaskDefs();
 
             // Navigate to first allowed section
-            const startSec = isAdmin() ? 'dashboard' : ((currentTeamProfile.allowedTabs && currentTeamProfile.allowedTabs[0]) || 'todo');
+            const startSec = isAdmin() ? 'dashboard' : ((currentTeamProfile.allowedTabs && currentTeamProfile.allowedTabs[0]) || 'leads');
             showSection(startSec);
         }).catch(function(err) {
             console.error('Team load error:', err);
@@ -2103,7 +2141,9 @@ function canAccessTab(tab) {
     if (!currentTeamProfile || currentTeamProfile.active === false) return false;
     if (tab === 'todo') return true;
     if (tab === 'dailytasks') return true;
-    if (tab === 'goals') return false; // non-admin can reach todo sub-tab, not goals directly
+    if (tab === 'goals') return true; // members see Company Goals + Personal Goals; Edit Targets hidden by isAdmin() check
+    if (tab === 'leads') return true; // members can view and add leads
+    if (tab === 'entry') return true; // members can add leads
     return !!(currentTeamProfile.allowedTabs && currentTeamProfile.allowedTabs.includes(tab));
 }
 
@@ -2114,16 +2154,17 @@ function renderSidebarForUser() {
         const el = document.getElementById(id);
         if (el) el.style.display = admin ? '' : 'none';
     });
-    // Add Lead button — admin only
-    const cta = document.getElementById('tab-entry');
-    if (cta) cta.style.display = admin ? '' : 'none';
     // Goals & Tasks tab: always visible
     const gtTab = document.getElementById('tab-goalstodo');
     if (gtTab) gtTab.style.display = '';
     if (admin) return; // admin sees all other tabs
-    // Members: show only allowed tabs
+    // Members: leads + entry always visible; other tabs by allowedTabs
+    const entryTab = document.getElementById('tab-entry');
+    if (entryTab) entryTab.style.display = '';
+    const leadsTab = document.getElementById('tab-leads');
+    if (leadsTab) leadsTab.style.display = '';
     const allowed = (currentTeamProfile && currentTeamProfile.allowedTabs) || [];
-    ['dashboard','leads','analysis','platforms','commissions','commercial','clients','reviews','hiring'].forEach(sec => {
+    ['dashboard','analysis','platforms','commissions','commercial','clients','reviews','hiring'].forEach(sec => {
         const el = document.getElementById('tab-'+sec);
         if (!el) return;
         el.style.display = allowed.includes(sec) ? '' : 'none';
@@ -3854,7 +3895,11 @@ function renderMonthlyGoals() {
     const mBooked = mLeads.filter(l=>l.status==='booked'||l.status==='cancelled'||l.status==='complaint');
     const mTotal  = mLeads.filter(l=>l.status!=='refunded').length;
     const mRev    = mBooked.reduce((s,l)=>s+(parseFloat(l.netValue)||0),0);
-    const mRecurr = mBooked.filter(l=>l.frequency&&l.frequency!=='onetime').reduce((s,l)=>s+(parseFloat(l.netValue)||0),0);
+    const mRecurr = mBooked.filter(l=>(l.frequency&&l.frequency!=='onetime')||(l.isCommercial&&l.commercialFrequency&&l.commercialFrequency!=='onetime')).reduce(function(s,l){
+        // Commercial recurring uses monthlyContractValue; residential uses netValue
+        const val = (l.isCommercial && l.monthlyContractValue) ? parseFloat(l.monthlyContractValue)||0 : parseFloat(l.netValue)||0;
+        return s + val;
+    },0);
     const mConv   = mTotal > 0 ? Math.round(mBooked.length/mTotal*100) : 0;
 
     const goalRow = (label, actual, target, fmt) => {
@@ -3959,10 +4004,31 @@ function renderDailyTasksSection() {
     const adminAddEl = document.getElementById('dailyTasksAdminAdd');
     if (adminAddEl) adminAddEl.style.display = isAdmin() ? '' : 'none';
 
+    // Populate person selector for admin
+    if (isAdmin()) {
+        const sel = document.getElementById('newDailyTaskPerson');
+        if (sel) {
+            const current = sel.value || 'all';
+            while (sel.options.length > 1) sel.remove(1);
+            getActivePeople().forEach(function(p) {
+                const opt = document.createElement('option');
+                opt.value = p;
+                opt.textContent = getDisplayName(p);
+                sel.add(opt);
+            });
+            sel.value = current;
+        }
+    }
+
     const personKey = (currentTeamProfile && currentTeamProfile.name ? currentTeamProfile.name.toLowerCase() : currentUser.uid);
     const today = getTodayKeyChicago();
 
-    if (!dailyTaskDefs.length) {
+    // Filter tasks for this user: tasks assigned to 'all' or to this person specifically
+    const myTasks = dailyTaskDefs.filter(function(t) {
+        return !t.person || t.person === 'all' || t.person === personKey;
+    });
+
+    if (!myTasks.length) {
         container.innerHTML = '<div class="table-card" style="padding:24px"><p style="font-size:13px;color:var(--text-light);margin:0">No daily tasks defined yet.'+(isAdmin()?' Add tasks below.':'')+'</p></div>';
         return;
     }
@@ -3972,11 +4038,12 @@ function renderDailyTasksSection() {
         const checks = snap.val() || {};
         let html = '<div class="table-card" style="padding:20px">';
         html += '<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-mid);margin-bottom:14px">Today — '+today+'</div>';
-        dailyTaskDefs.forEach(function(task) {
+        myTasks.forEach(function(task) {
             const checked = !!checks[task.id];
+            const assignedLabel = task.person && task.person !== 'all' ? ' <span style="font-size:10px;color:var(--text-light);font-weight:500">for '+getDisplayName(task.person)+'</span>' : '';
             html += '<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)">'
                 +'<input type="checkbox" id="dtask-'+task.id+'" '+(checked?'checked':'')+' onchange="toggleDailyCheck(\''+task.id+'\',this.checked,\''+personKey+'\',\''+today+'\')" style="width:20px;height:20px;cursor:pointer;accent-color:#4ecdc4;flex-shrink:0">'
-                +'<label for="dtask-'+task.id+'" style="font-size:13px;font-weight:600;color:'+(checked?'var(--text-light)':'var(--text-dark)')+';text-decoration:'+(checked?'line-through':'none')+';cursor:pointer;flex:1">'+esc(task.text)+'</label>'
+                +'<label for="dtask-'+task.id+'" style="font-size:13px;font-weight:600;color:'+(checked?'var(--text-light)':'var(--text-dark)')+';text-decoration:'+(checked?'line-through':'none')+';cursor:pointer;flex:1">'+esc(task.text)+assignedLabel+'</label>'
                 +(isAdmin() ? '<button onclick="deleteDailyTaskDef(\''+task.id+'\')" style="background:none;border:none;cursor:pointer;color:#ef4444;font-size:16px;padding:0 4px;line-height:1" title="Delete task">✕</button>' : '')
                 +'</div>';
         });
@@ -3993,8 +4060,10 @@ function addDailyTaskDef() {
     const inp = document.getElementById('newDailyTaskText');
     const text = inp ? inp.value.trim() : '';
     if (!text) { showToast('Enter a task description.'); return; }
+    const personEl = document.getElementById('newDailyTaskPerson');
+    const person = personEl ? (personEl.value || 'all') : 'all';
     const id = 'dt_'+Date.now();
-    uref('dailyTaskDefs/'+id).set({ text: text }).then(function() {
+    uref('dailyTaskDefs/'+id).set({ text: text, person: person }).then(function() {
         if (inp) inp.value = '';
         showToast('Daily task added!');
     }).catch(function(e) { showToast('Error: '+e.message); });
@@ -4350,6 +4419,9 @@ function deleteTodoItem(id) {
 
 function renderSettings() {
     if (!currentUser) return;
+    // Show/hide admin-only sections
+    const ms = document.getElementById('adminMigrateSection');
+    if (ms) ms.style.display = isAdmin() ? 'block' : 'none';
     // Account tab
     const emailEl = document.getElementById('settingsAccountEmail');
     if (emailEl) emailEl.textContent = currentUser.email;
@@ -5244,6 +5316,14 @@ function getActivePeople() {
     return people;
 }
 
+function getDisplayName(lowerName) {
+    const member = teamMembers.find(function(m) { return m.name && m.name.toLowerCase() === lowerName; });
+    if (member) return member.name;
+    if (currentTeamProfile && currentTeamProfile.name && currentTeamProfile.name.toLowerCase() === lowerName) return currentTeamProfile.name;
+    // Capitalize each word as fallback
+    return lowerName.replace(/\b\w/g, function(c) { return c.toUpperCase(); });
+}
+
 function populateBookedBySelect() {
     const sel = document.getElementById('leadBookedBy');
     if (!sel) return;
@@ -5276,17 +5356,11 @@ function renderTodoPersonTabs() {
     const container = document.getElementById('todoPersonTabsContainer');
     if (!container) return;
     if (!isAdmin()) { container.innerHTML = ''; return; }
-    // Only show active members (+ legacy names that have tasks)
-    const activePeople = getActivePeople();
-    // Also include legacy people who have existing tasks even if not in team
-    const legacyWithTasks = new Set();
-    todos.forEach(function(t){ if(t.person && !activePeople.has(t.person)) legacyWithTasks.add(t.person); });
-    const allPeople = new Set([...activePeople, ...legacyWithTasks]);
+    const allPeople = getActivePeople();
     let html = '<div class="todo-person-tabs">';
     allPeople.forEach(function(p) {
-        const label = p.charAt(0).toUpperCase() + p.slice(1);
         html += '<button class="todo-person-tab' + (p===currentTodoPerson?' active':'') + '" onclick="switchTodoPerson(\''+p+'\')">'
-            + '👤 ' + label + ' <span class="todo-person-badge" id="todocnt-'+p+'">0</span></button>';
+            + '👤 ' + getDisplayName(p) + ' <span class="todo-person-badge" id="todocnt-'+p+'">0</span></button>';
     });
     html += '</div>';
     container.innerHTML = html;
