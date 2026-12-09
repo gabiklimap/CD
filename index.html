@@ -3942,12 +3942,12 @@ function renderMonthlyGoals() {
     const mTotal  = mLeads.filter(l=>l.status!=='refunded').length;
     const mRev    = mBooked.reduce((s,l)=>s+(parseFloat(l.netValue)||0),0);
     // Recurring revenue = ALL active recurring leads (not just this month) using their stored monthly value
-    const lostIdsGoals = new Set(Object.keys(lostClients));
+    const lostIdsGoals = new Set(Object.keys(lostClients).map(String));
     const mRecurrLeads = leads.reduce(function(s, l) {
         if ((l.status === 'booked' || l.status === 'confirmed') &&
             (l.frequency && l.frequency !== 'onetime') &&
-            !lostIdsGoals.has(l.id)) {
-            const cv = clientValues[l.id];
+            !lostIdsGoals.has(String(l.id))) {
+            const cv = clientValues[String(l.id)];
             return s + (cv && cv.monthlyValue ? parseFloat(cv.monthlyValue)||0 : 0);
         }
         return s;
@@ -4058,7 +4058,15 @@ function toggleClientValueRow(id) {
 function saveClientValue(id) {
     var val = parseFloat((document.getElementById('cv-val-'+id)||{}).value) || 0;
     var freq = ((document.getElementById('cv-freq-'+id)||{}).value) || 'monthly';
-    uref('clientValues/'+id).set({ monthlyValue: val, frequency: freq })
+    var lead = leads.find(function(l){ return String(l.id) === String(id); });
+    var isCommercial = !!(lead && (lead.leadType === 'commercial' || lead.commercialFrequency));
+    var monthlyVal = val;
+    if (!isCommercial && val > 0) {
+        // residential: val is per cleaning — estimate monthly value from frequency
+        var mult = freq === 'weekly' ? 4.33 : freq === 'biweekly' ? 2.17 : 1;
+        monthlyVal = Math.round(val * mult * 100) / 100;
+    }
+    uref('clientValues/'+String(id)).set({ monthlyValue: monthlyVal, perCleanValue: isCommercial ? 0 : val, frequency: freq, isCommercial: isCommercial })
         .then(function() { showToast('Value saved!'); })
         .catch(function(e) { showToast('Error: '+e.message); });
 }
@@ -5735,9 +5743,9 @@ function freqLabelStr(f) {
 
 function renderClientsSection() {
     var booked = getBookedClients();
-    var lostIds = new Set(Object.keys(lostClients));
-    var recurring = booked.filter(function(l) { return l.frequency && l.frequency !== 'onetime' && !lostIds.has(l.id); });
-    var onetime   = booked.filter(function(l) { return (!l.frequency || l.frequency === 'onetime') && !lostIds.has(l.id); });
+    var lostIds = new Set(Object.keys(lostClients).map(String));
+    var recurring = booked.filter(function(l) { return l.frequency && l.frequency !== 'onetime' && !lostIds.has(String(l.id)); });
+    var onetime   = booked.filter(function(l) { return (!l.frequency || l.frequency === 'onetime') && !lostIds.has(String(l.id)); });
     var lostList  = Object.values(lostClients);
 
     var active = recurring.length + onetime.length;
@@ -5816,7 +5824,10 @@ function renderClientsSection() {
         var escapedPlatform = esc(l.platform||'');
         var cv = clientValues[l.id] || {};
         var storedVal = parseFloat(cv.monthlyValue) || 0;
-        var cvBtnLabel = isRecurring ? (storedVal > 0 ? '$'+storedVal.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+'/mo · Edit' : '+ Set Value') : '';
+        var isCommercial = !!(l.leadType === 'commercial' || l.commercialFrequency);
+        var valLabel = isCommercial ? 'Monthly Value ($)' : 'Value per Cleaning ($)';
+        var displayVal = isCommercial ? storedVal : (parseFloat(cv.perCleanValue)||storedVal);
+        var cvBtnLabel = isRecurring ? (displayVal > 0 ? '$'+displayVal.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+(isCommercial?'/mo':'/clean')+' · Edit' : '+ Set Value') : '';
         var freqOpts = ['weekly','biweekly','monthly'].map(function(f){ return '<option value="'+f+'"'+(( cv.frequency||l.frequency||'monthly')===f?' selected':'')+'>'+freqLabelStr(f)+'</option>'; }).join('');
         return '<div class="client-card">' +
           '<div class="client-card-header">' +
@@ -5836,8 +5847,8 @@ function renderClientsSection() {
           (isRecurring && isAdmin() ?
             '<div id="cv-row-'+escapedId+'" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">' +
               '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">' +
-                '<div><label class="form-label" style="font-size:11px">Monthly Value ($)</label>' +
-                '<input type="number" class="form-input" id="cv-val-'+escapedId+'" style="width:110px;margin-top:3px" placeholder="0" value="'+(storedVal||'')+'"></div>' +
+                '<div><label class="form-label" style="font-size:11px">'+valLabel+'</label>' +
+                '<input type="number" class="form-input" id="cv-val-'+escapedId+'" style="width:110px;margin-top:3px" placeholder="0" value="'+(isCommercial ? (storedVal||'') : (parseFloat(cv.perCleanValue)||storedVal||''))+'"></div>' +
                 '<div><label class="form-label" style="font-size:11px">Frequency</label>' +
                 '<select class="form-select" id="cv-freq-'+escapedId+'" style="margin-top:3px">'+freqOpts+'</select></div>' +
                 '<button class="btn btn-primary" style="font-size:12px;padding:6px 14px" onclick="saveClientValue(\''+escapedId+'\')">Save</button>' +
