@@ -3954,10 +3954,16 @@ function renderMonthlyGoals() {
             !lostIdsGoals.has(String(l.id))) {
             const cv = clientValues[String(l.id)];
             if (!cv) return s;
-            if (isVariableClient(l)) {
-                // variable clients: use the monthly entry for the selected month
+            const kind = getClientKind(l);
+            if (kind === 'both') {
+                const hallways = parseFloat(cv.hallwaysMonthlyValue)||0;
+                const moveout = cv.monthlyEntries ? (parseFloat(cv.monthlyEntries[selectedMonthKey])||0) : 0;
+                return s + hallways + moveout;
+            } else if (kind === 'moveouts' || kind === 'asneeded') {
                 const entry = cv.monthlyEntries ? (parseFloat(cv.monthlyEntries[selectedMonthKey])||0) : 0;
                 return s + entry;
+            } else if (kind === 'hallways') {
+                return s + (parseFloat(cv.hallwaysMonthlyValue)||0);
             }
             return s + (cv.monthlyValue ? parseFloat(cv.monthlyValue)||0 : 0);
         }
@@ -4066,11 +4072,21 @@ function toggleClientValueRow(id) {
     if (row) row.style.display = row.style.display === 'none' ? 'block' : 'none';
 }
 
-function isVariableClient(lead) {
-    if (!lead) return false;
+function getClientKind(lead) {
+    // Returns: 'both' | 'moveouts' | 'hallways' | 'asneeded' | 'fixed'
+    if (!lead) return 'fixed';
     var sub = lead.aptSubtype || '';
     var freq = lead.commercialFrequency || '';
-    return sub === 'moveouts' || sub === 'hallways' || sub === 'both' || freq === 'asneeded';
+    if (sub === 'both') return 'both';
+    if (sub === 'moveouts') return 'moveouts';
+    if (sub === 'hallways') return 'hallways';
+    if (freq === 'asneeded') return 'asneeded';
+    return 'fixed';
+}
+
+function isVariableClient(lead) {
+    var k = getClientKind(lead);
+    return k !== 'fixed';
 }
 
 function saveClientValue(id) {
@@ -4085,6 +4101,14 @@ function saveClientValue(id) {
     }
     uref('clientValues/'+String(id)).set({ monthlyValue: monthlyVal, perCleanValue: isCommercial ? 0 : val, frequency: freq, isCommercial: isCommercial })
         .then(function() { showToast('Value saved!'); })
+        .catch(function(e) { showToast('Error: '+e.message); });
+}
+
+function saveHallwaysValue(id) {
+    var el = document.getElementById('cv-hallways-'+id);
+    var val = parseFloat(el ? el.value : '') || 0;
+    uref('clientValues/'+String(id)+'/hallwaysMonthlyValue').set(val)
+        .then(function() { showToast('Hallspaces value saved!'); })
         .catch(function(e) { showToast('Error: '+e.message); });
 }
 
@@ -5851,23 +5875,73 @@ function renderClientsSection() {
         var cv = clientValues[l.id] || {};
         var storedVal = parseFloat(cv.monthlyValue) || 0;
         var isCommercial = !!(l.leadType === 'commercial' || l.commercialFrequency);
-        var isVariable = isVariableClient(l);
+        var clientKind = getClientKind(l);
         var thisMonthKey = (new Date()).toISOString().slice(0,7);
         var thisMonthVal = cv.monthlyEntries ? (parseFloat(cv.monthlyEntries[thisMonthKey])||0) : 0;
+        var hallwaysVal = parseFloat(cv.hallwaysMonthlyValue) || 0;
         var valLabel = isCommercial ? 'Monthly Value ($)' : 'Value per Cleaning ($)';
-        var displayVal = isVariable ? thisMonthVal : (isCommercial ? storedVal : (parseFloat(cv.perCleanValue)||storedVal));
-        var cvBtnLabel = isRecurring ? (displayVal > 0 ? '$'+displayVal.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+(isVariable?' this mo':isCommercial?'/mo':'/clean')+' · Edit' : '+ Set Value') : '';
-        var freqOpts = ['weekly','biweekly','monthly'].map(function(f){ return '<option value="'+f+'"'+(( cv.frequency||l.frequency||'monthly')===f?' selected':'')+'>'+freqLabelStr(f)+'</option>'; }).join('');
+        var freqOpts = ['weekly','biweekly','monthly'].map(function(f){ return '<option value="'+f+'"'+((cv.frequency||l.frequency||'monthly')===f?' selected':'')+'>'+freqLabelStr(f)+'</option>'; }).join('');
+        // button label
+        var cvBtnLabel = '';
+        if (isRecurring) {
+            if (clientKind === 'both') {
+                var total = hallwaysVal + thisMonthVal;
+                cvBtnLabel = total > 0 ? '$'+total.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+' · Edit' : '+ Set Values';
+            } else if (clientKind === 'moveouts' || clientKind === 'asneeded') {
+                cvBtnLabel = thisMonthVal > 0 ? '$'+thisMonthVal.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+' this mo · Edit' : '+ Set Value';
+            } else if (clientKind === 'hallways') {
+                cvBtnLabel = hallwaysVal > 0 ? '$'+hallwaysVal.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+'/mo · Edit' : '+ Set Value';
+            } else {
+                var displayVal = isCommercial ? storedVal : (parseFloat(cv.perCleanValue)||storedVal);
+                cvBtnLabel = displayVal > 0 ? '$'+displayVal.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+(isCommercial?'/mo':'/clean')+' · Edit' : '+ Set Value';
+            }
+        }
         var cvRowHtml = '';
         if (isRecurring && isAdmin()) {
-            if (isVariable) {
+            if (clientKind === 'both') {
                 cvRowHtml = '<div id="cv-row-'+escapedId+'" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
-                    + '<div style="font-size:11px;font-weight:700;color:var(--text-mid);margin-bottom:6px">Add This Month\'s Value ('+thisMonthKey+')</div>'
+                    + '<div style="font-size:11px;font-weight:700;color:var(--text-mid);margin-bottom:8px">Recurring Values</div>'
+                    + '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">'
+                    + '<div><label class="form-label" style="font-size:11px">🏢 Hallspaces Monthly ($)</label>'
+                    + '<div style="display:flex;gap:6px;align-items:center;margin-top:3px">'
+                    + '<input type="number" class="form-input" id="cv-hallways-'+escapedId+'" style="width:120px" placeholder="0" value="'+(hallwaysVal||'')+'">'
+                    + '<button class="btn btn-primary" style="font-size:11px;padding:5px 10px" onclick="saveHallwaysValue(\''+escapedId+'\')">Save</button>'
+                    + '</div>'
+                    + '<div style="font-size:10px;color:var(--text-mid);margin-top:3px">Fixed — carries over every month</div></div>'
+                    + '<div><label class="form-label" style="font-size:11px">🚪 Move-Outs This Month ($) — '+thisMonthKey+'</label>'
+                    + '<div style="display:flex;gap:6px;align-items:center;margin-top:3px">'
+                    + '<input type="number" class="form-input" id="cv-monthly-'+escapedId+'" style="width:120px" placeholder="0" value="'+(thisMonthVal||'')+'">'
+                    + '<button class="btn btn-primary" style="font-size:11px;padding:5px 10px" onclick="saveMonthlyEntry(\''+escapedId+'\')">Save</button>'
+                    + '</div>'
+                    + '<div style="font-size:10px;color:var(--text-mid);margin-top:3px">Variable — set each month</div></div>'
+                    + '</div></div>';
+            } else if (clientKind === 'moveouts') {
+                cvRowHtml = '<div id="cv-row-'+escapedId+'" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
+                    + '<div style="font-size:11px;font-weight:700;color:var(--text-mid);margin-bottom:6px">🚪 Move-Outs Value — '+thisMonthKey+'</div>'
                     + '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'
                     + '<div><label class="form-label" style="font-size:11px">Amount This Month ($)</label>'
-                    + '<input type="number" class="form-input" id="cv-monthly-'+escapedId+'" style="width:140px;margin-top:3px" placeholder="0" value="'+(thisMonthVal||'')+'"></div>'
+                    + '<input type="number" class="form-input" id="cv-monthly-'+escapedId+'" style="width:130px;margin-top:3px" placeholder="0" value="'+(thisMonthVal||'')+'"></div>'
                     + '<button class="btn btn-primary" style="font-size:12px;padding:6px 14px" onclick="saveMonthlyEntry(\''+escapedId+'\')">Save</button>'
-                    + '</div></div>';
+                    + '</div>'
+                    + '<div style="font-size:10px;color:var(--text-mid);margin-top:4px">Variable — set each month</div></div>';
+            } else if (clientKind === 'hallways') {
+                cvRowHtml = '<div id="cv-row-'+escapedId+'" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
+                    + '<div style="font-size:11px;font-weight:700;color:var(--text-mid);margin-bottom:6px">🏢 Hallspaces Monthly Value</div>'
+                    + '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'
+                    + '<div><label class="form-label" style="font-size:11px">Monthly Value ($)</label>'
+                    + '<input type="number" class="form-input" id="cv-hallways-'+escapedId+'" style="width:130px;margin-top:3px" placeholder="0" value="'+(hallwaysVal||'')+'"></div>'
+                    + '<button class="btn btn-primary" style="font-size:12px;padding:6px 14px" onclick="saveHallwaysValue(\''+escapedId+'\')">Save</button>'
+                    + '</div>'
+                    + '<div style="font-size:10px;color:var(--text-mid);margin-top:4px">Fixed — carries over every month</div></div>';
+            } else if (clientKind === 'asneeded') {
+                cvRowHtml = '<div id="cv-row-'+escapedId+'" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
+                    + '<div style="font-size:11px;font-weight:700;color:var(--text-mid);margin-bottom:6px">Amount This Month — '+thisMonthKey+'</div>'
+                    + '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'
+                    + '<div><label class="form-label" style="font-size:11px">This Month ($)</label>'
+                    + '<input type="number" class="form-input" id="cv-monthly-'+escapedId+'" style="width:130px;margin-top:3px" placeholder="0" value="'+(thisMonthVal||'')+'"></div>'
+                    + '<button class="btn btn-primary" style="font-size:12px;padding:6px 14px" onclick="saveMonthlyEntry(\''+escapedId+'\')">Save</button>'
+                    + '</div>'
+                    + '<div style="font-size:10px;color:var(--text-mid);margin-top:4px">Variable — set each month</div></div>';
             } else {
                 cvRowHtml = '<div id="cv-row-'+escapedId+'" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
                     + '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'
