@@ -5875,8 +5875,10 @@ function confirmMarkLost(id, name, freq, phone, email, platform) {
     var inp = document.getElementById('lostReasonInput');
     var reason = inp ? inp.value.trim() : '';
     var record = { id:id, name:name, frequency:freq, phone:phone, email:email, platform:platform, reason:reason, lostDate: new Date().toISOString().slice(0,10) };
+    lostClients[id] = record; // immediate local update so filter applies at once
     uref('lostClients/'+id).set(record).catch(function(e) { alert('Error: '+e.message); });
     closeLostModal();
+    renderClientsSection();
 }
 
 function restoreClient(id) {
