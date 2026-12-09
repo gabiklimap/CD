@@ -1200,6 +1200,7 @@
                             <option value="weekly">Weekly</option>
                             <option value="biweekly">Bi-Weekly</option>
                             <option value="monthly">Monthly</option>
+                            <option value="asneeded">As Needed</option>
                             <option value="onetime">One Time</option>
                             <option value="other">Other</option>
                         </select>
@@ -3944,14 +3945,21 @@ function renderMonthlyGoals() {
     const mBooked = mLeads.filter(l=>l.status==='booked'||l.status==='cancelled'||l.status==='complaint');
     const mTotal  = mLeads.filter(l=>l.status!=='refunded').length;
     const mRev    = mBooked.reduce((s,l)=>s+(parseFloat(l.netValue)||0),0);
-    // Recurring revenue = ALL active recurring leads (not just this month) using their stored monthly value
+    // Recurring revenue = ALL active recurring leads using their stored monthly value (or monthly entry for variable clients)
     const lostIdsGoals = new Set(Object.keys(lostClients).map(String));
+    const selectedMonthKey = (m || todayStr).slice(0,7);
     const mRecurrLeads = leads.reduce(function(s, l) {
         if ((l.status === 'booked' || l.status === 'confirmed') &&
             (l.frequency && l.frequency !== 'onetime') &&
             !lostIdsGoals.has(String(l.id))) {
             const cv = clientValues[String(l.id)];
-            return s + (cv && cv.monthlyValue ? parseFloat(cv.monthlyValue)||0 : 0);
+            if (!cv) return s;
+            if (isVariableClient(l)) {
+                // variable clients: use the monthly entry for the selected month
+                const entry = cv.monthlyEntries ? (parseFloat(cv.monthlyEntries[selectedMonthKey])||0) : 0;
+                return s + entry;
+            }
+            return s + (cv.monthlyValue ? parseFloat(cv.monthlyValue)||0 : 0);
         }
         return s;
     }, 0);
@@ -4058,6 +4066,13 @@ function toggleClientValueRow(id) {
     if (row) row.style.display = row.style.display === 'none' ? 'block' : 'none';
 }
 
+function isVariableClient(lead) {
+    if (!lead) return false;
+    var sub = lead.aptSubtype || '';
+    var freq = lead.commercialFrequency || '';
+    return sub === 'moveouts' || sub === 'hallways' || sub === 'both' || freq === 'asneeded';
+}
+
 function saveClientValue(id) {
     var val = parseFloat((document.getElementById('cv-val-'+id)||{}).value) || 0;
     var freq = ((document.getElementById('cv-freq-'+id)||{}).value) || 'monthly';
@@ -4065,12 +4080,20 @@ function saveClientValue(id) {
     var isCommercial = !!(lead && (lead.leadType === 'commercial' || lead.commercialFrequency));
     var monthlyVal = val;
     if (!isCommercial && val > 0) {
-        // residential: val is per cleaning — estimate monthly value from frequency
         var mult = freq === 'weekly' ? 4.33 : freq === 'biweekly' ? 2.17 : 1;
         monthlyVal = Math.round(val * mult * 100) / 100;
     }
     uref('clientValues/'+String(id)).set({ monthlyValue: monthlyVal, perCleanValue: isCommercial ? 0 : val, frequency: freq, isCommercial: isCommercial })
         .then(function() { showToast('Value saved!'); })
+        .catch(function(e) { showToast('Error: '+e.message); });
+}
+
+function saveMonthlyEntry(id) {
+    var monthKey = (new Date()).toISOString().slice(0,7);
+    var el = document.getElementById('cv-monthly-'+id);
+    var val = parseFloat(el ? el.value : '') || 0;
+    uref('clientValues/'+String(id)+'/monthlyEntries/'+monthKey).set(val)
+        .then(function() { showToast('Value saved for '+monthKey+'!'); })
         .catch(function(e) { showToast('Error: '+e.message); });
 }
 
@@ -4378,7 +4401,7 @@ function showLeadDetail(id) {
         const commTypeLbl = { apartment_complexes:'Apartment Complexes', offices:'Offices', other_businesses:'Other Businesses' };
         const contractLbl = { closed:'Closed (Service Secured)', in_process:'In Process', awaiting_response:'Awaiting Response' };
         const aptLbl = { hallways:'Hallways', moveouts:'Move-Outs', both:'Both' };
-        const cFreqLbl = { daily:'Daily', weekly:'Weekly', biweekly:'Bi-Weekly', monthly:'Monthly', onetime:'One Time', other:'Other' };
+        const cFreqLbl = { daily:'Daily', weekly:'Weekly', biweekly:'Bi-Weekly', monthly:'Monthly', asneeded:'As Needed', onetime:'One Time', other:'Other' };
         body += '<div class="lead-modal-section"><div class="lead-modal-section-label">🏢 Commercial Details</div>';
         body += '<div class="lead-modal-row">';
         body += field('Type', commTypeLbl[l.commercialType]||l.commercialType||'');
@@ -5474,7 +5497,7 @@ function renderCommercialLeads() {
     const contractStatusLabel = { closed:'Closed', in_process:'In Process', awaiting_response:'Awaiting Response' };
     const contractStatusBadge = { closed:'badge-ok', in_process:'badge-warn', awaiting_response:'badge-blue' };
     const aptSubtypeLabel = { hallways:'Hallways', moveouts:'Move-Outs', both:'Both' };
-    const commFreqLabel = { daily:'Daily', weekly:'Weekly', biweekly:'Bi-Weekly', monthly:'Monthly', onetime:'One Time', other:'Other' };
+    const commFreqLabel = { daily:'Daily', weekly:'Weekly', biweekly:'Bi-Weekly', monthly:'Monthly', asneeded:'As Needed', onetime:'One Time', other:'Other' };
 
     let html = '<div class="stat-grid" style="margin-bottom:20px">'
         + '<div class="stat-card"><div class="stat-card-label">Total</div><div class="stat-card-value" style="color:var(--blue)">'+total+'</div></div>'
@@ -5828,10 +5851,34 @@ function renderClientsSection() {
         var cv = clientValues[l.id] || {};
         var storedVal = parseFloat(cv.monthlyValue) || 0;
         var isCommercial = !!(l.leadType === 'commercial' || l.commercialFrequency);
+        var isVariable = isVariableClient(l);
+        var thisMonthKey = (new Date()).toISOString().slice(0,7);
+        var thisMonthVal = cv.monthlyEntries ? (parseFloat(cv.monthlyEntries[thisMonthKey])||0) : 0;
         var valLabel = isCommercial ? 'Monthly Value ($)' : 'Value per Cleaning ($)';
-        var displayVal = isCommercial ? storedVal : (parseFloat(cv.perCleanValue)||storedVal);
-        var cvBtnLabel = isRecurring ? (displayVal > 0 ? '$'+displayVal.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+(isCommercial?'/mo':'/clean')+' · Edit' : '+ Set Value') : '';
+        var displayVal = isVariable ? thisMonthVal : (isCommercial ? storedVal : (parseFloat(cv.perCleanValue)||storedVal));
+        var cvBtnLabel = isRecurring ? (displayVal > 0 ? '$'+displayVal.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+(isVariable?' this mo':isCommercial?'/mo':'/clean')+' · Edit' : '+ Set Value') : '';
         var freqOpts = ['weekly','biweekly','monthly'].map(function(f){ return '<option value="'+f+'"'+(( cv.frequency||l.frequency||'monthly')===f?' selected':'')+'>'+freqLabelStr(f)+'</option>'; }).join('');
+        var cvRowHtml = '';
+        if (isRecurring && isAdmin()) {
+            if (isVariable) {
+                cvRowHtml = '<div id="cv-row-'+escapedId+'" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
+                    + '<div style="font-size:11px;font-weight:700;color:var(--text-mid);margin-bottom:6px">Add This Month\'s Value ('+thisMonthKey+')</div>'
+                    + '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'
+                    + '<div><label class="form-label" style="font-size:11px">Amount This Month ($)</label>'
+                    + '<input type="number" class="form-input" id="cv-monthly-'+escapedId+'" style="width:140px;margin-top:3px" placeholder="0" value="'+(thisMonthVal||'')+'"></div>'
+                    + '<button class="btn btn-primary" style="font-size:12px;padding:6px 14px" onclick="saveMonthlyEntry(\''+escapedId+'\')">Save</button>'
+                    + '</div></div>';
+            } else {
+                cvRowHtml = '<div id="cv-row-'+escapedId+'" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
+                    + '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'
+                    + '<div><label class="form-label" style="font-size:11px">'+valLabel+'</label>'
+                    + '<input type="number" class="form-input" id="cv-val-'+escapedId+'" style="width:110px;margin-top:3px" placeholder="0" value="'+(isCommercial ? (storedVal||'') : (parseFloat(cv.perCleanValue)||storedVal||''))+'"></div>'
+                    + '<div><label class="form-label" style="font-size:11px">Frequency</label>'
+                    + '<select class="form-select" id="cv-freq-'+escapedId+'" style="margin-top:3px">'+freqOpts+'</select></div>'
+                    + '<button class="btn btn-primary" style="font-size:12px;padding:6px 14px" onclick="saveClientValue(\''+escapedId+'\')">Save</button>'
+                    + '</div></div>';
+            }
+        }
         return '<div class="client-card">' +
           '<div class="client-card-header">' +
             '<div class="client-card-name">'+escapedName+'</div>' +
@@ -5847,17 +5894,7 @@ function renderClientsSection() {
             (isRecurring ? '<button class="btn-mark-lost" onclick="openLostModal(\''+escapedId+'\',\''+escapedName+'\',\''+escapedFreq+'\',\''+escapedPhone+'\',\''+escapedEmail+'\',\''+escapedPlatform+'\')">Mark as Lost</button>' : '') +
             (isRecurring && isAdmin() ? '<button onclick="toggleClientValueRow(\''+escapedId+'\')" style="background:none;border:1.5px solid var(--blue);border-radius:7px;cursor:pointer;font-size:11px;color:var(--blue);padding:4px 10px;font-weight:700">'+cvBtnLabel+'</button>' : '') +
           '</div>' +
-          (isRecurring && isAdmin() ?
-            '<div id="cv-row-'+escapedId+'" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">' +
-              '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">' +
-                '<div><label class="form-label" style="font-size:11px">'+valLabel+'</label>' +
-                '<input type="number" class="form-input" id="cv-val-'+escapedId+'" style="width:110px;margin-top:3px" placeholder="0" value="'+(isCommercial ? (storedVal||'') : (parseFloat(cv.perCleanValue)||storedVal||''))+'"></div>' +
-                '<div><label class="form-label" style="font-size:11px">Frequency</label>' +
-                '<select class="form-select" id="cv-freq-'+escapedId+'" style="margin-top:3px">'+freqOpts+'</select></div>' +
-                '<button class="btn btn-primary" style="font-size:12px;padding:6px 14px" onclick="saveClientValue(\''+escapedId+'\')">Save</button>' +
-              '</div>' +
-            '</div>'
-          : '') +
+          cvRowHtml +
         '</div>';
     }).join(''); }
     // Show recurring contracts panel below when on recurring tab
