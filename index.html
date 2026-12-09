@@ -607,7 +607,7 @@
     <div id="sec-dashboard" class="page">
         <div class="section-header">
             <div class="page-title">Dashboard <span id="dashMonthLabel"></span></div>
-            <input type="month" class="month-selector" id="dashMonthSelector" onchange="onDashMonthChange()">
+            <input type="month" lang="en" class="month-selector" id="dashMonthSelector" onchange="onDashMonthChange()">
         </div>
         <div class="stat-grid" id="dashStatGrid"></div>
         <div class="chart-grid">
@@ -640,7 +640,7 @@
             <button class="filter-btn" id="ldf-week" onclick="setLeadsFilter('date','week')">This Week</button>
             <button class="filter-btn" id="ldf-lastweek" onclick="setLeadsFilter('date','lastweek')">Last Week</button>
             <button class="filter-btn active" id="ldf-month" onclick="setLeadsFilter('date','month')">This Month</button>
-            <input type="month" class="month-selector" id="leadsPeriodMonth" style="display:none" onchange="setLeadsFilter('date','custommonth')">
+            <input type="month" lang="en" class="month-selector" id="leadsPeriodMonth" style="display:none" onchange="setLeadsFilter('date','custommonth')">
             <button class="filter-btn" id="ldf-custommonth" onclick="toggleLeadsCustomMonth()">Pick Month</button>
         </div>
         <div class="stat-grid" id="leadsSummaryCards" style="margin:12px 0 8px"></div>
@@ -716,7 +716,7 @@
     <div id="sec-analysis" class="page" style="display:none">
         <div class="section-header">
             <div class="page-title">Lead Analysis</div>
-            <input type="month" class="month-selector" id="analysisMonthSelector" onchange="onAnalysisMonthChange()">
+            <input type="month" lang="en" class="month-selector" id="analysisMonthSelector" onchange="onAnalysisMonthChange()">
         </div>
         <div id="analysisSummaryStats" style="margin-bottom:24px"></div>
         <div class="chart-grid">
@@ -733,7 +733,7 @@
     <div id="sec-platforms" class="page" style="display:none">
         <div class="section-header">
             <div class="page-title">Platform Details</div>
-            <input type="month" class="month-selector" id="platMonthSelector" onchange="onPlatMonthChange()">
+            <input type="month" lang="en" class="month-selector" id="platMonthSelector" onchange="onPlatMonthChange()">
         </div>
         <div class="plat-grid" id="platCardsGrid"></div>
         <div id="platAdSpendSection" style="margin-bottom:24px"></div>
@@ -844,7 +844,7 @@
         <div id="goalsCompanyView" style="display:block">
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
                 <label style="font-size:12px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.5px">Month</label>
-                <input type="month" class="month-selector" id="goalsMonthSelector" onchange="onGoalsMonthChange()">
+                <input type="month" lang="en" class="month-selector" id="goalsMonthSelector" onchange="onGoalsMonthChange()">
             </div>
             <div id="monthlyGoalsContainer"></div>
         </div>
@@ -853,10 +853,11 @@
         <div id="goalsPersonalView" style="display:none">
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
                 <label style="font-size:12px;font-weight:700;color:var(--text-light);text-transform:uppercase;letter-spacing:.5px">Month</label>
-                <input type="month" class="month-selector" id="personalGoalsMonthSelector" onchange="onPersonalGoalsMonthChange()">
+                <input type="month" lang="en" class="month-selector" id="personalGoalsMonthSelector" onchange="onPersonalGoalsMonthChange()">
             </div>
             <div id="personalGoalsContainer"></div>
         </div>
+
 
         <!-- Edit Targets view (admin only — goal target settings) -->
         <div id="goalsEditSettingsView" style="display:none">
@@ -1133,6 +1134,7 @@
             <button class="clients-freq-tab" id="cfreq-biweekly" onclick="switchClientFreq('biweekly')">Bi-Weekly</button>
         </div>
         <div class="clients-grid" id="clientsGrid"></div>
+        <div id="recurringContractsPanel"></div>
     </div>
 
     <!-- ===== ENTRY ===== -->
@@ -2090,7 +2092,7 @@ auth.onAuthStateChanged(function(user) {
                 renderSidebarForUser();
                 initDefaults();
                 loadLeads(); loadAdSpend(); loadReviewBonuses(); loadGoals();
-                loadSettings(); loadHiringCandidates(); loadTodos(); loadLostClients(); loadDailyTaskDefs();
+                loadSettings(); loadHiringCandidates(); loadTodos(); loadLostClients(); loadDailyTaskDefs(); loadRecurringContracts();
                 showSection('dashboard');
             } else {
                 auth.signOut();
@@ -3685,12 +3687,12 @@ function resetGoals() {
 
 function switchGoalsView(mode) {
     goalsViewMode = mode;
-    document.getElementById('gvt-company').classList.toggle('active', mode==='company');
-    document.getElementById('gvt-personal').classList.toggle('active', mode==='personal');
-    document.getElementById('gvt-editsettings').classList.toggle('active', mode==='editsettings');
-    document.getElementById('goalsCompanyView').style.display = mode==='company'?'block':'none';
-    document.getElementById('goalsPersonalView').style.display = mode==='personal'?'block':'none';
-    document.getElementById('goalsEditSettingsView').style.display = mode==='editsettings'?'block':'none';
+    ['company','personal','editsettings'].forEach(function(m) {
+        const btn = document.getElementById('gvt-'+m);
+        if (btn) btn.classList.toggle('active', m===mode);
+        const view = document.getElementById('goals'+m.charAt(0).toUpperCase()+m.slice(1)+'View');
+        if (view) view.style.display = m===mode ? 'block' : 'none';
+    });
     if (mode==='company') renderMonthlyGoals();
     if (mode==='personal') renderPersonalGoals();
     if (mode==='editsettings') renderSettings();
@@ -3937,11 +3939,13 @@ function renderMonthlyGoals() {
     const mBooked = mLeads.filter(l=>l.status==='booked'||l.status==='cancelled'||l.status==='complaint');
     const mTotal  = mLeads.filter(l=>l.status!=='refunded').length;
     const mRev    = mBooked.reduce((s,l)=>s+(parseFloat(l.netValue)||0),0);
-    const mRecurr = mBooked.filter(l=>(l.frequency&&l.frequency!=='onetime')||(l.isCommercial&&l.commercialFrequency&&l.commercialFrequency!=='onetime')).reduce(function(s,l){
-        // Commercial recurring uses monthlyContractValue; residential uses netValue
+    const mRecurrLeads = mBooked.filter(l=>(l.frequency&&l.frequency!=='onetime')||(l.isCommercial&&l.commercialFrequency&&l.commercialFrequency!=='onetime')).reduce(function(s,l){
         const val = (l.isCommercial && l.monthlyContractValue) ? parseFloat(l.monthlyContractValue)||0 : parseFloat(l.netValue)||0;
         return s + val;
     },0);
+    // Add all active recurring contracts (residential + commercial) — these apply every month
+    const mRecurrContracts = recurringContracts.reduce(function(s,c){ return s + (c.active!==false ? parseFloat(c.monthlyValue)||0 : 0); },0);
+    const mRecurr = mRecurrLeads + mRecurrContracts;
     const mConv   = mTotal > 0 ? Math.round(mBooked.length/mTotal*100) : 0;
 
     const goalRow = (label, actual, target, fmt) => {
@@ -4021,6 +4025,106 @@ function savePersonalGoals() {
     uref('personalGoals/'+uid+'/'+month).set({ goals: text }).then(function() {
         showToast('Personal goals saved!');
     }).catch(function(e) { showToast('Error: '+e.message); });
+}
+
+// ===== RECURRING CONTRACTS =====
+let recurringContracts = [];
+let currentRecurringTab = 'residential';
+
+function loadRecurringContracts() {
+    if (!currentUser) return;
+    const ref = uref('recurringContracts');
+    ref.on('value', function(snap) {
+        recurringContracts = [];
+        const val = snap.val() || {};
+        Object.keys(val).forEach(function(k) {
+            const c = val[k]; c.id = k;
+            recurringContracts.push(c);
+        });
+        recurringContracts.sort(function(a,b){ return (a.name||'').localeCompare(b.name||''); });
+        if (currentSection==='goals' && goalsViewMode==='recurring') renderRecurringContracts();
+        // Re-render monthly goals to update recurring total
+        if (currentSection==='goals' && goalsViewMode==='company') renderMonthlyGoals();
+    }, function(){});
+    dbRefs.push(ref);
+}
+
+function switchRecurringTab(tab) {
+    currentRecurringTab = tab;
+    renderRecurringContractsPanel();
+}
+
+function renderRecurringContracts() {
+    const list = document.getElementById('recurringContractsList');
+    const form = document.getElementById('recurringContractsForm');
+    const totals = document.getElementById('recurringContractsTotals');
+    if (!list) return;
+    const type = currentRecurringTab;
+    const items = recurringContracts.filter(function(c){ return c.type===type && c.active!==false; });
+    let monthlyTotal = 0;
+    items.forEach(function(c){ monthlyTotal += parseFloat(c.monthlyValue)||0; });
+
+    let html = '';
+    if (!items.length) {
+        html = '<div style="color:var(--muted);font-size:13px;padding:20px 0">No '+type+' recurring clients yet.</div>';
+    } else {
+        html += '<div style="display:flex;flex-direction:column;gap:8px">';
+        items.forEach(function(c) {
+            html += '<div class="form-card" style="display:flex;align-items:center;gap:14px;padding:12px 16px">'
+                +'<div style="flex:1"><div style="font-size:13px;font-weight:700;color:var(--text-dark)">'+esc(c.name)+'</div>'
+                +'<div style="font-size:12px;color:var(--text-mid)">'+esc(c.frequency||'Monthly')+'</div></div>'
+                +'<div style="font-size:14px;font-weight:800;color:var(--teal)">$'+parseFloat(c.monthlyValue||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})+'/mo</div>'
+                +(isAdmin()?'<button class="btn" style="padding:4px 10px;font-size:11px;background:var(--surface,#f8fafc);color:#ef4444;border:1px solid var(--line)" onclick="deleteRecurringContract(\''+c.id+'\')">Remove</button>':'')
+                +'</div>';
+        });
+        html += '</div>';
+    }
+    list.innerHTML = html;
+
+    if (totals) {
+        const capType = type.charAt(0).toUpperCase()+type.slice(1);
+        totals.innerHTML = '<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;background:#fff;border-radius:10px;border:1px solid var(--line);max-width:420px;margin-top:8px">'
+            +'<div style="font-size:13px;font-weight:700;color:var(--text-mid)">Total Monthly Recurring ('+capType+'):</div>'
+            +'<div style="font-size:18px;font-weight:800;color:var(--teal)">$'+monthlyTotal.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</div>'
+            +'</div>';
+    }
+
+    if (form) {
+        if (!isAdmin()) { form.innerHTML = ''; return; }
+        const capType = type.charAt(0).toUpperCase()+type.slice(1);
+        const freqOptions = ['Weekly','Bi-weekly','Monthly','Every 3 weeks','Every 4 weeks','Quarterly'].map(function(f){
+            return '<option value="'+f+'">'+f+'</option>';
+        }).join('');
+        form.innerHTML = '<div class="form-card" style="margin-top:20px;max-width:540px">'
+            +'<div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-mid);margin-bottom:12px">Add '+capType+' Client</div>'
+            +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">'
+            +'<div style="flex:1;min-width:140px"><label class="form-label">Client Name</label><input type="text" class="form-input" id="rcName" placeholder="e.g. Smith Residence" style="margin-top:4px" onkeydown="if(event.key===\'Enter\')addRecurringContract()"></div>'
+            +'<div style="min-width:110px"><label class="form-label">Monthly Value ($)</label><input type="number" class="form-input" id="rcValue" placeholder="e.g. 300" style="margin-top:4px" min="0"></div>'
+            +'<div><label class="form-label">Frequency</label><select class="form-select" id="rcFreq" style="margin-top:4px">'+freqOptions+'</select></div>'
+            +'<button class="btn btn-primary" onclick="addRecurringContract()">+ Add</button>'
+            +'</div></div>';
+    }
+}
+
+function addRecurringContract() {
+    const nameEl = document.getElementById('rcName');
+    const valEl  = document.getElementById('rcValue');
+    const freqEl = document.getElementById('rcFreq');
+    const name = (nameEl ? nameEl.value : '').trim();
+    if (!name) { if (nameEl) nameEl.focus(); return; }
+    const value = parseFloat(valEl ? valEl.value : '')||0;
+    const freq  = freqEl ? freqEl.value : 'Monthly';
+    uref('recurringContracts').push({ name:name, monthlyValue:value, frequency:freq, type:currentRecurringTab, active:true, createdAt:Date.now() })
+        .then(function() {
+            if (nameEl) nameEl.value = '';
+            if (valEl)  valEl.value  = '';
+            showToast('Recurring client added!');
+        }).catch(function(e){ showToast('Error: '+e.message); });
+}
+
+function deleteRecurringContract(id) {
+    if (!confirm('Remove this recurring client? They will no longer count toward monthly goals.')) return;
+    uref('recurringContracts/'+id).remove().catch(function(e){ showToast('Error: '+e.message); });
 }
 
 // ===== DAILY TASKS =====
@@ -5664,8 +5768,8 @@ function renderClientsSection() {
     if (searchQ) list = list.filter(function(l){
         return (l.name||'').toLowerCase().includes(searchQ)||(l.phone||'').toLowerCase().includes(searchQ)||(l.email||'').toLowerCase().includes(searchQ);
     });
-    if (!list.length) { grid.innerHTML = '<div class="clients-empty">No clients found.</div>'; return; }
-    grid.innerHTML = list.map(function(l) {
+    if (!list.length) { grid.innerHTML = '<div class="clients-empty">No clients found.</div>'; }
+    else { grid.innerHTML = list.map(function(l) {
         var freqClass = l.frequency || 'onetime';
         var isRecurring = l.frequency && l.frequency !== 'onetime';
         var escapedId = esc(l.id||'');
@@ -5689,7 +5793,58 @@ function renderClientsSection() {
             (isRecurring ? '<button class="btn-mark-lost" onclick="openLostModal(\''+escapedId+'\',\''+escapedName+'\',\''+escapedFreq+'\',\''+escapedPhone+'\',\''+escapedEmail+'\',\''+escapedPlatform+'\')">Mark as Lost</button>' : '') +
           '</div>' +
         '</div>';
-    }).join('');
+    }).join(''); }
+    // Show recurring contracts panel below when on recurring tab
+    var rcPanel = document.getElementById('recurringContractsPanel');
+    if (rcPanel) {
+        if (currentClientTab === 'recurring') { renderRecurringContractsPanel(); }
+        else { rcPanel.innerHTML = ''; }
+    }
+}
+
+function renderRecurringContractsPanel() {
+    var panel = document.getElementById('recurringContractsPanel');
+    if (!panel) return;
+    var type = currentRecurringTab || 'residential';
+    var items = recurringContracts.filter(function(c){ return c.type === type && c.active !== false; });
+    var monthlyTotal = 0;
+    items.forEach(function(c){ monthlyTotal += parseFloat(c.monthlyValue)||0; });
+    var html = '<div style="margin-top:28px;padding-top:20px;border-top:2px solid var(--line)">'
+        + '<div style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-mid);margin-bottom:14px">Managed Recurring Contracts</div>'
+        + '<div style="display:flex;gap:6px;margin-bottom:16px">'
+        + '<button class="clients-freq-tab'+(type==='residential'?' active':'')+'" onclick="switchRecurringTab(\'residential\')">🏠 Residential</button>'
+        + '<button class="clients-freq-tab'+(type==='commercial'?' active':'')+'" onclick="switchRecurringTab(\'commercial\')">🏢 Commercial</button>'
+        + '</div>';
+    if (!items.length) {
+        html += '<div style="color:var(--muted);font-size:13px;padding:12px 0">No '+type+' recurring contracts yet.</div>';
+    } else {
+        html += '<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">';
+        items.forEach(function(c) {
+            html += '<div style="display:flex;align-items:center;gap:14px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px">'
+                + '<div style="flex:1"><div style="font-size:13px;font-weight:700;color:var(--text-dark)">'+esc(c.name)+'</div>'
+                + '<div style="font-size:12px;color:var(--text-mid)">'+esc(c.frequency||'Monthly')+'</div></div>'
+                + '<div style="font-size:14px;font-weight:800;color:var(--teal)">$'+parseFloat(c.monthlyValue||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})+'/mo</div>'
+                + (isAdmin() ? '<button onclick="deleteRecurringContract(\''+c.id+'\')" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:16px;padding:4px" title="Remove">✕</button>' : '')
+                + '</div>';
+        });
+        html += '</div>';
+        html += '<div style="font-size:13px;font-weight:700;color:var(--text-mid)">Monthly Total: <span style="color:var(--teal)">$'+monthlyTotal.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</span></div>';
+    }
+    if (isAdmin()) {
+        var freqOptions = ['Weekly','Bi-weekly','Monthly','Every 3 weeks','Every 4 weeks','Quarterly'].map(function(f){
+            return '<option value="'+f+'">'+f+'</option>';
+        }).join('');
+        html += '<div style="margin-top:16px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;max-width:500px">'
+            + '<div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-mid);margin-bottom:10px">Add '+type.charAt(0).toUpperCase()+type.slice(1)+' Contract</div>'
+            + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">'
+            + '<div style="flex:1;min-width:130px"><label class="form-label">Client Name</label><input type="text" class="form-input" id="rcName" placeholder="e.g. Smith Residence" style="margin-top:4px"></div>'
+            + '<div style="min-width:100px"><label class="form-label">Monthly ($)</label><input type="number" class="form-input" id="rcValue" placeholder="300" style="margin-top:4px" min="0"></div>'
+            + '<div><label class="form-label">Frequency</label><select class="form-select" id="rcFreq" style="margin-top:4px">'+freqOptions+'</select></div>'
+            + '<button class="btn btn-primary" onclick="addRecurringContract()" style="margin-top:auto">+ Add</button>'
+            + '</div></div>';
+    }
+    html += '</div>';
+    panel.innerHTML = html;
 }
 
 function openLostModal(id, name, freq, phone, email, platform) {
