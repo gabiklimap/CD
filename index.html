@@ -624,13 +624,16 @@
     <div id="sec-leads" class="page" style="display:none">
         <div class="section-header">
             <div class="page-title">All Leads</div>
-            <div class="search-wrap">
-                <span class="search-icon">🔍</span>
-                <input type="text" class="search-input" id="leadsSearch" placeholder="Search by name…" oninput="renderLeadsTable()">
+            <div style="display:flex;align-items:center;gap:10px">
+                <button class="btn btn-primary" style="font-size:12px;padding:7px 16px" onclick="showSection('entry')">+ Add Lead</button>
+                <div class="search-wrap">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" class="search-input" id="leadsSearch" placeholder="Search by name…" oninput="renderLeadsTable()">
+                </div>
             </div>
         </div>
         <div class="leads-view-tabs" id="leadsViewTabs">
-            <button class="leads-view-tab active" id="lvt-tabela" onclick="switchLeadsView('tabela')">Tabela</button>
+            <button class="leads-view-tab active" id="lvt-tabela" onclick="switchLeadsView('tabela')">Table</button>
             <button class="leads-view-tab" id="lvt-pipeline" onclick="switchLeadsView('pipeline')">Pipeline</button>
             <button class="leads-view-tab" id="lvt-followup" onclick="switchLeadsView('followup')">Follow-up</button>
         </div>
@@ -2303,7 +2306,7 @@ function showSection(sec) {
     if (sec==='reviews')     renderReviewsTab();
     if (sec==='commercial')  renderCommercialLeads();
     if (sec==='clients')    renderClientsSection();
-    if (sec==='goals')       { renderGoals(); if (goalsViewMode==='company') renderMonthlyGoals(); }
+    if (sec==='goals')       { renderGoals(); switchGoalsView(goalsViewMode || 'company'); }
     if (sec==='hiring')      renderHiringList();
     if (sec==='todo')        renderTodoSection();
     if (sec==='dailytasks')  renderDailyTasksSection();
@@ -3976,7 +3979,7 @@ function renderMonthlyGoals() {
 
     let mgHtml = '<div class="table-card" style="padding:24px">'
         +'<div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text-mid);margin-bottom:16px">Monthly Goals — '+mLabel+'</div>';
-    if (mg.revenueTarget)    mgHtml += goalRow('Revenue', mRev, mg.revenueTarget, '$');
+    if (mg.revenueTarget)    mgHtml += goalRow('Revenue', mRev + mRecurr, mg.revenueTarget, '$');
     if (mg.recurringTarget)  mgHtml += goalRow('Recurring Revenue', mRecurr, mg.recurringTarget, '$');
     if (mg.bookingsTarget)   mgHtml += goalRow('Bookings', mBooked.length, mg.bookingsTarget, '');
     if (mg.conversionTarget) mgHtml += goalRow('Conversion Rate', mConv, mg.conversionTarget, '%');
