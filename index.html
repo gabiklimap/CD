@@ -2222,13 +2222,15 @@ function loadLeads() {
     setSyncStatus('syncing');
     const lr = uref('leads');
     lr.on('value', snap => {
-        const raw = snap.val() ? Object.values(snap.val()) : [];
-        // Deduplicate by id (fixes mixed array+key format from past saves)
-        const seen = new Set();
-        leads = raw.filter(l => { if (!l || l.id === undefined || seen.has(String(l.id))) return false; seen.add(String(l.id)); return true; });
-        if (leads.length !== raw.length) saveLeads(); // auto-clean Firebase if duplicates found
-        renderAll();
-        setSyncStatus('synced');
+        try {
+            const raw = snap.val() ? Object.values(snap.val()) : [];
+            // Deduplicate by id (fixes mixed array+key format from past saves)
+            const seen = new Set();
+            leads = raw.filter(l => { if (!l || l.id === undefined || seen.has(String(l.id))) return false; seen.add(String(l.id)); return true; });
+            if (leads.length !== raw.length) saveLeads(); // auto-clean Firebase if duplicates found
+            renderAll();
+            setSyncStatus('synced');
+        } catch(e) { console.error('loadLeads render error:', e); setSyncStatus('synced'); }
     }, () => setSyncStatus('error'));
     dbRefs.push(lr);
 }
