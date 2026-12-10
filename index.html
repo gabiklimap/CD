@@ -1170,6 +1170,7 @@
                         <select class="form-select" id="leadCommercialType" onchange="onCommercialTypeChange()">
                             <option value="">— Select type —</option>
                             <option value="apartment_complexes">Apartment Complexes</option>
+                            <option value="airbnb">Airbnb</option>
                             <option value="offices">Offices</option>
                             <option value="other_businesses">Other Businesses</option>
                         </select>
@@ -3964,6 +3965,10 @@ function renderMonthlyGoals() {
             } else if (kind === 'moveouts' || kind === 'asneeded') {
                 const entry = cv.monthlyEntries ? (parseFloat(cv.monthlyEntries[selectedMonthKey])||0) : 0;
                 return s + entry;
+            } else if (kind === 'airbnb') {
+                const perClean = parseFloat(cv.perCleanValue)||0;
+                const cleanings = cv.monthlyCleanings ? (parseInt(cv.monthlyCleanings[selectedMonthKey])||0) : 0;
+                return s + (perClean * cleanings);
             } else if (kind === 'hallways') {
                 return s + (parseFloat(cv.hallwaysMonthlyValue)||0);
             } else if (kind === 'residential') {
@@ -4079,14 +4084,16 @@ function toggleClientValueRow(id) {
 }
 
 function getClientKind(lead) {
-    // Returns: 'both' | 'moveouts' | 'hallways' | 'asneeded' | 'residential' | 'fixed'
+    // Returns: 'both' | 'moveouts' | 'hallways' | 'asneeded' | 'airbnb' | 'residential' | 'fixed'
     if (!lead) return 'fixed';
     var sub = lead.aptSubtype || '';
     var freq = lead.commercialFrequency || '';
+    var type = lead.commercialType || '';
     var isComm = !!(lead.leadType === 'commercial' || lead.commercialFrequency);
     if (sub === 'both') return 'both';
     if (sub === 'moveouts') return 'moveouts';
     if (sub === 'hallways') return 'hallways';
+    if (type === 'airbnb') return 'airbnb';
     if (freq === 'asneeded') return 'asneeded';
     if (!isComm) return 'residential';
     return 'fixed';
@@ -4447,7 +4454,7 @@ function showLeadDetail(id) {
         body += '</div></div>';
     }
     if (l.isCommercial) {
-        const commTypeLbl = { apartment_complexes:'Apartment Complexes', offices:'Offices', other_businesses:'Other Businesses' };
+        const commTypeLbl = { apartment_complexes:'Apartment Complexes', airbnb:'Airbnb', offices:'Offices', other_businesses:'Other Businesses' };
         const contractLbl = { closed:'Closed (Service Secured)', in_process:'In Process', awaiting_response:'Awaiting Response' };
         const aptLbl = { hallways:'Hallways', moveouts:'Move-Outs', both:'Both' };
         const cFreqLbl = { daily:'Daily', weekly:'Weekly', biweekly:'Bi-Weekly', monthly:'Monthly', asneeded:'As Needed', onetime:'One Time', other:'Other' };
@@ -5542,7 +5549,7 @@ function renderCommercialLeads() {
     const awaiting = comLeads.filter(l => l.contractStatus==='awaiting_response').length;
     const totalMonthly = comLeads.filter(l => l.contractStatus==='closed').reduce((s,l) => s+(parseFloat(l.monthlyContractValue)||0), 0);
 
-    const commTypeLabel = { apartment_complexes:'Apartment Complexes', offices:'Offices', other_businesses:'Other Businesses' };
+    const commTypeLabel = { apartment_complexes:'Apartment Complexes', airbnb:'Airbnb', offices:'Offices', other_businesses:'Other Businesses' };
     const contractStatusLabel = { closed:'Closed', in_process:'In Process', awaiting_response:'Awaiting Response' };
     const contractStatusBadge = { closed:'badge-ok', in_process:'badge-warn', awaiting_response:'badge-blue' };
     const aptSubtypeLabel = { hallways:'Hallways', moveouts:'Move-Outs', both:'Both' };
@@ -5919,6 +5926,12 @@ function renderClientsSection() {
                 cvBtnLabel = thisMonthVal > 0 ? '$'+thisMonthVal.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+' this mo · Edit' : '+ Set Value';
             } else if (clientKind === 'hallways') {
                 cvBtnLabel = hallwaysVal > 0 ? '$'+hallwaysVal.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+'/mo · Edit' : '+ Set Value';
+            } else if (clientKind === 'airbnb') {
+                if (perCleanVal > 0) {
+                    cvBtnLabel = '$'+perCleanVal.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+'/clean'+(thisMonthCleanings > 0 ? ' · '+thisMonthCleanings+'x this mo' : '')+' · Edit';
+                } else {
+                    cvBtnLabel = '+ Set Value';
+                }
             } else if (clientKind === 'residential') {
                 if (perCleanVal > 0) {
                     cvBtnLabel = '$'+perCleanVal.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+'/clean'+(thisMonthCleanings > 0 ? ' · '+thisMonthCleanings+'x this mo' : '')+' · Edit';
@@ -5976,6 +5989,25 @@ function renderClientsSection() {
                     + '<button class="btn btn-primary" style="font-size:12px;padding:6px 14px" onclick="saveMonthlyEntry(\''+escapedId+'\')">Save</button>'
                     + '</div>'
                     + '<div style="font-size:10px;color:var(--text-mid);margin-top:4px">Variable — set each month</div></div>';
+            } else if (clientKind === 'airbnb') {
+                var airbnbMonthTotal = perCleanVal * thisMonthCleanings;
+                cvRowHtml = '<div id="cv-row-'+escapedId+'" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
+                    + '<div style="font-size:11px;font-weight:700;color:var(--text-mid);margin-bottom:8px">🏨 Airbnb Value</div>'
+                    + '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">'
+                    + '<div><label class="form-label" style="font-size:11px">Value per Cleaning ($)</label>'
+                    + '<div style="display:flex;gap:6px;align-items:center;margin-top:3px">'
+                    + '<input type="number" class="form-input" id="cv-val-'+escapedId+'" style="width:120px" placeholder="0" value="'+(perCleanVal||'')+'">'
+                    + '<button class="btn btn-primary" style="font-size:11px;padding:5px 10px" onclick="saveResidentialValue(\''+escapedId+'\')">Save</button>'
+                    + '</div>'
+                    + '<div style="font-size:10px;color:var(--text-mid);margin-top:3px">Fixed — same every cleaning</div></div>'
+                    + '<div><label class="form-label" style="font-size:11px"># of Cleanings This Month ('+thisMonthKey+')</label>'
+                    + '<div style="display:flex;gap:6px;align-items:center;margin-top:3px">'
+                    + '<input type="number" class="form-input" id="cv-cleanings-'+escapedId+'" style="width:90px" placeholder="0" value="'+(thisMonthCleanings||'')+'" min="0" step="1">'
+                    + '<button class="btn btn-primary" style="font-size:11px;padding:5px 10px" onclick="saveMonthlyCleanings(\''+escapedId+'\')">Save</button>'
+                    + '</div>'
+                    + (airbnbMonthTotal > 0 ? '<div style="font-size:11px;font-weight:700;color:var(--teal);margin-top:4px">Total this month: $'+airbnbMonthTotal.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0})+'</div>' : '')
+                    + '</div>'
+                    + '</div></div>';
             } else if (clientKind === 'residential') {
                 var resDefaultCleanings = l.frequency === 'weekly' ? 4 : l.frequency === 'biweekly' ? 2 : 1;
                 cvRowHtml = '<div id="cv-row-'+escapedId+'" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">'
